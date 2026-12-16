@@ -6,7 +6,7 @@
 
 1. 在 Obsidian 里安装并启用 **BRAT**（社区插件搜 `BRAT`）。
 2. 命令面板执行 `BRAT: Add a beta plugin for testing`。
-3. 填入 `wingowen/obsidian-elc-english`，确认，等它下载完。
+3. 填入 `wingowen/obsidian-elc`，确认，等它下载完。
 4. 设置 → 第三方插件，启用「英语学习中心」。
 
 更新：命令面板执行 `BRAT: Check for updates to all beta plugins`，或重启 Obsidian 后自动检查。
