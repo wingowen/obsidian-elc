@@ -128,10 +128,10 @@ function toMarkdown(material, { type = "reading", audioFile = "" } = {}) {
     parts.push(
       "<!-- elc:vocab -->",
       table(
-        ["word", "phonetic", "pos", "meaning", "core", "note", "category"],
+        ["word", "phonetic", "pos", "meaning", "core", "note", "category", "alias"],
         a.vocab.map((v) => {
           const sm = splitMeaning(v.meaning, v.note);
-          return [v.word, v.phonetic, v.pos, sm.meaning, v.core || "", sm.note, v.category];
+          return [v.word, v.phonetic, v.pos, sm.meaning, v.core || "", sm.note, v.category, v.alias || ""];
         })
       ),
       "<!-- /elc:vocab -->",
@@ -261,6 +261,7 @@ function parseMarkdown(text) {
     meaning: r.meaning || "",
     core: r.core || "",
     note: r.note || "",
+    alias: String(r.alias || "").trim(),
     category: r.category === "collocation" ? "collocation" : "word"
   }));
   const quizSrc = blockSrc("quiz").exec(body)?.[1];
@@ -837,26 +838,34 @@ var isHeadingText = (text) => {
 var PARA_SELECTOR = ".elc-para-text, .elc-sn-text, .elc-para-zh";
 var vocabRow = (entry) => {
   const cell = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/\n+/g, " ").trim();
-  return `| ${cell(entry.word)} | ${cell(entry.phonetic)} | ${cell(entry.pos)} | ${cell(entry.meaning)} | ${cell(entry.core)} | ${cell(entry.note)} | ${entry.category === "collocation" ? "collocation" : "word"} |`;
+  return `| ${cell(entry.word)} | ${cell(entry.phonetic)} | ${cell(entry.pos)} | ${cell(entry.meaning)} | ${cell(entry.core)} | ${cell(entry.note)} | ${entry.category === "collocation" ? "collocation" : "word"} | ${cell(entry.alias)} |`;
 };
+var VOCAB_COLS = ["word", "phonetic", "pos", "meaning", "core", "note", "category", "alias"];
 var upgradeVocabTable = (lines) => {
   const hi = lines.findIndex((l) => l.trim().startsWith("|") && /\bword\b/.test(l));
   if (hi < 0) return lines;
-  const head = lines[hi].split("|").slice(1, -1).map((x) => x.trim());
-  if (head.includes("core")) return lines;
-  const at = head.indexOf("note") >= 0 ? head.indexOf("note") : head.length;
-  head.splice(at, 0, "core");
-  lines[hi] = `| ${head.join(" | ")} |`;
-  if (lines[hi + 1] && /---/.test(lines[hi + 1])) lines[hi + 1] = `| ${head.map(() => "---").join(" | ")} |`;
-  for (let i = hi + 2; i < lines.length; i++) {
-    if (!lines[i].trim().startsWith("|")) continue;
-    const cells = lines[i].split("|").slice(1, -1);
-    if (cells.length === head.length - 1) {
-      cells.splice(at, 0, " ");
-      lines[i] = `| ${cells.map((x) => x.trim()).join(" | ")} |`;
-    }
+  const cellsOf = (line) => line.replace(/\s*\|\s*$/, "").split("|").slice(1).map((x) => x.trim());
+  const head = cellsOf(lines[hi]);
+  const hasAll = VOCAB_COLS.every((c) => head.includes(c));
+  if (hasAll && head.length === VOCAB_COLS.length) return lines;
+  let i = hi + 2;
+  const rows = [];
+  for (; i < lines.length; i++) {
+    if (!lines[i].trim().startsWith("|")) break;
+    if (/^\s*\|?[\s|:-]+$/.test(lines[i])) continue;
+    const cells = cellsOf(lines[i]);
+    const obj = {};
+    head.forEach((h, k) => obj[h] = cells[k] ?? "");
+    rows.push(VOCAB_COLS.map((c) => obj[c] ?? ""));
   }
-  return lines;
+  const rebuilt = [
+    ...lines.slice(0, hi),
+    `| ${VOCAB_COLS.join(" | ")} |`,
+    `| ${VOCAB_COLS.map(() => "---").join(" | ")} |`,
+    ...rows.map((r) => `| ${r.map((x) => x || " ").join(" | ")} |`),
+    ...lines.slice(i)
+  ];
+  return rebuilt;
 };
 var shortGloss = (s) => {
   if (!s) return "";
@@ -871,8 +880,11 @@ var titleNode = (parent, item, cls) => {
   return d;
 };
 var escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var aliasList = (v) => String(v && v.alias || "").split(/[,，;；/、|]+/).map((x) => x.trim()).filter(Boolean);
 var buildVocabRe = (vocab) => {
-  const words = [...new Set((vocab || []).map((v) => v.word).filter(Boolean))].sort((a, b) => b.length - a.length);
+  const words = [...new Set((vocab || []).flatMap((v) => [v.word, ...aliasList(v)]).filter(Boolean))].sort(
+    (a, b) => b.length - a.length
+  );
   if (!words.length) return null;
   return new RegExp(`(?<![A-Za-z])(${words.map(escapeRe).join("|")})(?![A-Za-z])`, "gi");
 };
@@ -882,7 +894,11 @@ function paintVocab(container, text, vocab, onPick) {
     container.appendChild(document.createTextNode(text));
     return;
   }
-  const map = new Map(vocab.map((v) => [String(v.word).toLowerCase(), v]));
+  const map = /* @__PURE__ */ new Map();
+  for (const v of vocab) {
+    map.set(String(v.word).toLowerCase(), v);
+    for (const a of aliasList(v)) map.set(a.toLowerCase(), v);
+  }
   let last = 0;
   let m;
   re.lastIndex = 0;
@@ -1061,6 +1077,8 @@ var WordModal = class extends import_obsidian.Modal {
     const meta = [this.entry.pos, core].filter(Boolean).join(" \xB7 ");
     if (meta) contentEl.createEl("div", { cls: "elc-modal-mean", text: meta });
     if (this.entry.core && this.entry.meaning) contentEl.createEl("div", { cls: "elc-modal-ctx", text: `\u6587\u4E2D\uFF1A${this.entry.meaning}` });
+    const aliases = aliasList(this.entry);
+    if (aliases.length) contentEl.createEl("div", { cls: "elc-modal-ipa", text: `\u8BCD\u5F62\uFF1A${aliases.join(" \xB7 ")}` });
     if (this.entry.note) contentEl.createEl("div", { cls: "elc-modal-note", text: this.entry.note });
     const row = contentEl.createEl("div", { cls: "elc-modal-row" });
     const sounds = row.createEl("div", { cls: "elc-sounds" });
@@ -1145,6 +1163,7 @@ var AddVocabModal = class extends import_obsidian.Modal {
         meaning: editEntry ? editEntry.meaning || "" : "",
         core: editEntry ? editEntry.core || "" : "",
         note: editEntry ? editEntry.note || "" : "",
+        alias: editEntry ? editEntry.alias || "" : "",
         category: editEntry ? editEntry.category || "word" : /\s/.test(this.word.trim()) ? "collocation" : "word"
       };
       if (this.context) contentEl.createEl("div", { cls: "elc-import-hint", text: `\u4E0A\u4E0B\u6587\uFF1A${this.context.slice(0, 120)}` });
@@ -1154,6 +1173,7 @@ var AddVocabModal = class extends import_obsidian.Modal {
       let meanInput = null;
       let coreInput = null;
       let noteInput = null;
+      let aliasInput = null;
       this._phoneticTried = this._phoneticTried || /* @__PURE__ */ new Set();
       const autoFetchPhonetic = async () => {
         const w = state.word;
@@ -1200,6 +1220,10 @@ var AddVocabModal = class extends import_obsidian.Modal {
       new import_obsidian.Setting(contentEl).setName("\u6587\u4E2D\u91CA\u4E49").setDesc("\u53EA\u5728\u672C\u6587\u8BED\u5883\u4E0B\u6210\u7ACB\u7684\u5177\u4F53\u6240\u6307\uFF0C\u226412 \u5B57\uFF1B\u4E0E\u8BCD\u5178\u4E49\u76F8\u540C\u53EF\u7559\u7A7A").addText((t) => {
         meanInput = t.inputEl;
         t.setValue(state.meaning).setPlaceholder("\u56FD\u9645\u4F53\u80B2\u8054\u5408\u4F1A").onChange((v) => state.meaning = v.trim());
+      });
+      new import_obsidian.Setting(contentEl).setName("\u522B\u540D / \u8BCD\u5F62").setDesc("\u6587\u4E2D\u51FA\u73B0\u7684\u5176\u5B83\u5F62\u6001\uFF0C\u9017\u53F7\u5206\u9694\uFF08limits, limiting\uFF09\uFF1B\u4F1A\u4E00\u8D77\u9AD8\u4EAE\u3001\u67E5\u91CD").addText((t) => {
+        aliasInput = t.inputEl;
+        t.setValue(state.alias || "").setPlaceholder("limits, limiting, limited").onChange((v) => state.alias = v.trim());
       });
       new import_obsidian.Setting(contentEl).setName("\u6CE8\u91CA").addTextArea((t) => {
         noteInput = t.inputEl;
@@ -2420,7 +2444,7 @@ ${block}
     const lib = await this.loadLibrary(true);
     const hit = [...lib.reading, ...lib.listening].find((a) => a.path === article.path);
     const w = String(word || "").trim().toLowerCase();
-    return !!hit && hit.vocab.some((v) => String(v.word).toLowerCase() === w);
+    return !!hit && hit.vocab.some((v) => String(v.word).toLowerCase() === w || aliasList(v).some((a) => a.toLowerCase() === w));
   }
   async appendVocab(article, entry) {
     const file = this.app.vault.getAbstractFileByPath(article.path);
@@ -2435,7 +2459,7 @@ ${block}
       lines.splice(lines.length - 1, 0, row);
       next = text.replace(re, lines.join("\n"));
     } else {
-      const head = "| word | phonetic | pos | meaning | core | note | category |\n| --- | --- | --- | --- | --- | --- | --- |";
+      const head = "| word | phonetic | pos | meaning | core | note | category | alias |\n| --- | --- | --- | --- | --- | --- | --- | --- |";
       next = `${text.trimEnd()}
 
 <!-- elc:vocab -->
