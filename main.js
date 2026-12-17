@@ -3386,6 +3386,7 @@ var ElcView = class extends import_obsidian.ItemView {
     const lib = await this.plugin.loadLibrary(true);
     const hit = [...lib.reading, ...lib.listening].find((a) => a.path === it.path);
     if (hit) this.current = hit;
+    this.keepScroll();
     this.render();
   }
   openAddVocab(word = "", context = "") {
@@ -3395,9 +3396,28 @@ var ElcView = class extends import_obsidian.ItemView {
     setTimeout(() => this.suppressTip = false, 500);
     new AddVocabModal(this.app, this.plugin, it, word, context, () => this.refreshCurrent()).open();
   }
+  keepScroll() {
+    const root = this.root;
+    if (!root) return;
+    const b = root.querySelector(".elc-body");
+    this._scrollKeep = { body: b ? b.scrollTop : 0, root: root.scrollTop || 0 };
+  }
   async render() {
     const root = this.root;
     if (!root) return;
+    const keepTop = this._scrollKeep;
+    this._scrollKeep = null;
+    const restore = () => {
+      if (!keepTop) return;
+      const apply = () => {
+        const b = root.querySelector(".elc-body");
+        if (b) b.scrollTop = keepTop.body;
+        root.scrollTop = keepTop.root;
+      };
+      apply();
+      requestAnimationFrame(apply);
+      setTimeout(apply, 50);
+    };
     this.detachAudio();
     this.stopVocab();
     this.audioStopAt = null;
@@ -3416,10 +3436,12 @@ var ElcView = class extends import_obsidian.ItemView {
     const body = root.createEl("div", { cls: "elc-body" });
     if (this.mode === "article" || this.mode === "listen") {
       await this.renderDetail(body);
+      restore();
       return;
     }
     if (this.mode === "session") {
       await this.renderSession(body);
+      restore();
       return;
     }
     const tabs = body.createEl("div", { cls: "elc-tabs" });
@@ -3438,6 +3460,7 @@ var ElcView = class extends import_obsidian.ItemView {
     else if (this.mode === "review") await this.renderReview(body);
     else if (this.mode === "cards") await this.renderCards(body);
     else await this.renderList(body, this.mode);
+    restore();
   }
   go(mode) {
     this.mode = mode;
@@ -3806,6 +3829,7 @@ var ElcView = class extends import_obsidian.ItemView {
       btn.onclick = async () => {
         await this.plugin.setLearned(it, true);
         new import_obsidian.Notice("\u5DF2\u52A0\u5165\u590D\u4E60\u961F\u5217\uFF0C\u660E\u5929\u89C1");
+        this.keepScroll();
         this.render();
       };
       return;
@@ -3830,6 +3854,7 @@ var ElcView = class extends import_obsidian.ItemView {
     undo.onclick = async () => {
       await this.plugin.setLearned(it, false);
       new import_obsidian.Notice("\u5DF2\u64A4\u9500\u5B66\u4E60\u72B6\u6001");
+      this.keepScroll();
       this.render();
     };
   }
@@ -3878,6 +3903,7 @@ var ElcView = class extends import_obsidian.ItemView {
         card.onclick = () => {
           const idx = hit.findIndex((x) => x.c.id === r.c.id);
           new KnowledgeCardViewer(this.app, this.plugin, hit, idx, async () => {
+            this.keepScroll();
             await this.render();
           }).open();
         };
@@ -4352,12 +4378,23 @@ var ElcSettingTab = class extends import_obsidian.PluginSettingTab {
   }
   display() {
     const { containerEl } = this;
+    const scrollChain = [];
+    let scNode = containerEl;
+    for (let i = 0; i < 5 && scNode; i++) {
+      scrollChain.push([scNode, scNode.scrollTop]);
+      scNode = scNode.parentElement;
+    }
     containerEl.empty();
     const mobile = Boolean(import_obsidian.Platform?.isMobileApp || import_obsidian.Platform?.isMobile);
     containerEl.createEl("h2", { text: "\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3" });
     containerEl.createEl("p", {
       cls: "setting-item-description",
       text: mobile ? "\u79FB\u52A8\u7AEF\u53EA\u4FDD\u7559\u4E91\u7AEF\u80FD\u529B\u8BBE\u7F6E\uFF1B\u672C\u673A whisper \u5BF9\u9F50\u4E0E Edge TTS \u6717\u8BFB\u4F9D\u8D56\u684C\u9762\u7AEF\u547D\u4EE4\uFF0C\u5DF2\u9690\u85CF\u3002" : "\u76EE\u5F55\u91CC\u9700\u8981 reading/ \u4E0E listening/ \u4E24\u4E2A\u5B50\u6587\u4EF6\u5939\uFF0C\u6BCF\u7BC7\u6750\u6599\u4E00\u4E2A Markdown\uFF1B\u7559\u7A7A\u8868\u793A\u4F7F\u7528 vault \u6839\u76EE\u5F55\u3002"
+    });
+    requestAnimationFrame(() => {
+      for (const [node, top] of scrollChain) {
+        if (node && node.isConnected) node.scrollTop = top;
+      }
     });
     new import_obsidian.Setting(containerEl).setName("\u6570\u636E\u76EE\u5F55").setDesc("\u76F8\u5BF9 vault \u7684\u8DEF\u5F84\uFF0C\u4F8B\u5982 English\uFF1B\u7559\u7A7A\u5219\u4E3A\u6839\u76EE\u5F55").addText(
       (t) => t.setPlaceholder("English").setValue(this.plugin.settings.dataRoot).onChange(async (v) => {
