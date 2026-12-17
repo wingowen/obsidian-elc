@@ -666,8 +666,34 @@
 .elc-sort-btn.is-on { color: var(--text-normal); background: var(--background-secondary); }
 
 /* 划词双按钮 */
-.elc-sel-tips { position: fixed; z-index: 9999; display: none; gap: 6px; }
-.elc-sel-tips .elc-sel-tip { position: static; display: inline-block; }
+.elc-sel-tips {
+  position: fixed;
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.elc-sel-tips .elc-sel-tip {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent !important;
+  color: var(--text-normal) !important;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.elc-sel-tips .elc-sel-tip + .elc-sel-tip { border-left: 1px solid var(--background-modifier-border); border-radius: 0 999px 999px 0; }
+.elc-sel-tips .elc-sel-tip:first-child { border-radius: 999px 0 0 999px; }
+.elc-sel-tips .elc-sel-tip:hover { background: var(--background-modifier-hover) !important; filter: none; }
 
 /* 知识卡片 */
 .elc-kc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }

@@ -1,7 +1,7 @@
 {
   "id": "elc-english",
   "name": "英语学习中心",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "minAppVersion": "1.4.0",
   "description": "Markdown 精读、词条与知识卡片：译文、发音、听力时间戳、复习队列与用法卡片。",
   "author": "wingo",

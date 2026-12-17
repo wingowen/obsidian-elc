@@ -2176,8 +2176,15 @@ ${block}
     const block = node.closest("p, li, div") || host;
     this.nativePayload = { text, context: (block.textContent || "").trim(), path: file.path, title: file.basename };
     tip.style.display = "flex";
-    tip.style.left = `${Math.min(window.innerWidth - 210, Math.max(8, rect.left + rect.width / 2 - 95))}px`;
-    tip.style.top = `${Math.max(8, rect.top - 40)}px`;
+    tip.style.visibility = "hidden";
+    const tw = tip.offsetWidth || 120;
+    const th = tip.offsetHeight || 30;
+    const left = Math.min(window.innerWidth - tw - 8, Math.max(8, rect.left + rect.width / 2 - tw / 2));
+    let top = rect.top - th - 8;
+    if (top < 8) top = Math.min(window.innerHeight - th - 8, rect.bottom + 8);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.max(8, top)}px`;
+    tip.style.visibility = "visible";
   }
   addVocabFromNative() {
     const payload = this.nativePayload;
@@ -2738,12 +2745,12 @@ var ElcView = class extends import_obsidian.ItemView {
     tip.style.display = "none";
     const bV = document.createElement("button");
     bV.className = "elc-sel-tip";
-    bV.textContent = "+ \u8BCD\u6761";
+    bV.textContent = "\u8BCD\u6761";
     bV.addEventListener("mousedown", (e) => e.preventDefault());
     bV.onclick = () => this.addVocabFromSelection();
     const bC = document.createElement("button");
     bC.className = "elc-sel-tip";
-    bC.textContent = "+ \u77E5\u8BC6\u5361\u7247";
+    bC.textContent = "\u77E5\u8BC6\u5361\u7247";
     bC.addEventListener("mousedown", (e) => e.preventDefault());
     bC.onclick = () => this.addCardFromSelection();
     tip.appendChild(bV);
