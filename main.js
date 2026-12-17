@@ -366,6 +366,40 @@ function parseFavorites(text) {
     addedAt: Date.parse(r.added) || Date.now()
   }));
 }
+function setParagraphTranslation(markdown, pid, zh, theme = "") {
+  const text = String(markdown ?? "").replace(/\r\n/g, "\n");
+  const lines = text.split("\n");
+  const headRe = new RegExp(`^## \xB6${pid}(\\s|$)`);
+  const head = lines.findIndex((l) => headRe.test(l));
+  if (head < 0) return text;
+  let end = lines.length;
+  for (let i = head + 1; i < lines.length; i++) {
+    if (/^## ¶\d+/.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+  const cleanTheme = String(theme ?? "").replace(/\n+/g, " ").trim();
+  if (cleanTheme) lines[head] = `## \xB6${pid} ${cleanTheme}`;
+  const line = `> \u8BD1\uFF1A${String(zh ?? "").replace(/\n+/g, " ").trim()}`;
+  const zhRe = /^>\s*译：/;
+  for (let i = head + 1; i < end; i++) {
+    if (zhRe.test(lines[i])) {
+      lines[i] = line;
+      return lines.join("\n");
+    }
+  }
+  let at = end;
+  for (let i = head + 1; i < end; i++) {
+    if (/^<!--/.test(lines[i])) {
+      at = i;
+      break;
+    }
+  }
+  while (at > head + 1 && lines[at - 1].trim() === "") at--;
+  lines.splice(at, 0, "", line);
+  return lines.join("\n");
+}
 
 // src/prompts.js
 var PROMPT_CATALOG = [
@@ -589,6 +623,7 @@ ${ctx.numbered}`;
     const system = [
       '\u4F60\u662F\u96C5\u601D\u9605\u8BFB\u8BD1\u8005\u3002\u53EA\u5904\u7406\u7ED9\u5B9A\u8FD9\u4E00\u6BB5\uFF0C\u8F93\u51FA JSON\uFF1A{"theme":"\u672C\u6BB5\u4E2D\u6587\u5C0F\u6807\u9898\uFF08\u226412\u5B57\uFF09","zh":"\u672C\u6BB5\u5B8C\u6574\u4E2D\u6587\u7FFB\u8BD1"}',
       "\u89C4\u5219\uFF1A\u4E0D\u5408\u5E76\u3001\u4E0D\u8DF3\u8FC7\u3001\u4E0D\u6269\u5199\u522B\u7684\u6BB5\u843D\uFF1B\u672F\u8BED\u6309\u672F\u8BED\u8868\uFF1B\u6570\u5B57\u3001\u4EBA\u540D\u3001\u673A\u6784\u540D\u7167\u5B9E\u3002",
+      "zh \u5FC5\u987B\u662F\u901A\u987A\u4E2D\u6587\uFF1A\u9664\u4EBA\u540D\u3001\u673A\u6784\u540D\u3001\u4F5C\u54C1\u540D\u53EF\u4FDD\u7559\u82F1\u6587\u539F\u540D\u5916\uFF0C\u5176\u4F59\u4E00\u5F8B\u8BD1\u6210\u4E2D\u6587\uFF1B\u4E0D\u8BB8\u6574\u6BB5\u6216\u6574\u53E5\u7167\u6284\u82F1\u6587\uFF0C\u4E0D\u8BB8\u7559\u4E0B an emeritus professor of \u8FD9\u7C7B\u672A\u8BD1\u77ED\u8BED\uFF0Cone third\u3001U.S. runners \u8FD9\u7C7B\u4E5F\u8981\u8BD1\u6210\u201C\u4E09\u5206\u4E4B\u4E00\u201D\u201C\u7F8E\u56FD\u8FD0\u52A8\u5458\u201D\u3002",
       heading ? "\u672C\u6BB5\u662F\u6807\u9898\u6216\u6807\u7B7E\uFF1Azh \u53EA\u7ED9\u8BE5\u6807\u9898\u7684\u4E2D\u6587\u8BD1\u540D\uFF0Ctheme \u7559\u7A7A\u5B57\u7B26\u4E32\uFF0C\u7981\u6B62\u8865\u6210\u53E5\u5B50\u3002" : "\u5B8C\u6574\u7FFB\u8BD1\u672C\u6BB5\u6240\u6709\u53E5\u5B50\uFF0C\u4E00\u53E5\u4E0D\u6F0F\uFF1B\u4E2D\u6587\u8BD1\u6587\u957F\u5EA6\u7EA6\u4E3A\u82F1\u6587\u8BCD\u6570\u7684 1.5\u20132.5 \u500D\uFF08\u6309\u6C49\u5B57\u8BA1\uFF09\u3002"
     ].join("\n");
     const user = [
@@ -2152,6 +2187,24 @@ ${block}
     await this.app.vault.adapter.write(item.path, text);
     this.library.loadedAt = 0;
   }
+  async retranslateParagraph(item, para) {
+    const idx = item.paragraphs.findIndex((x) => String(x.id) === String(para.id));
+    const prevText = idx > 0 ? item.paragraphs[idx - 1].text : "";
+    this.currentImportTitle = item.title;
+    const r = await this.aiTranslateOne({ id: para.id, text: para.text }, prevText, null);
+    const md = await this.app.vault.adapter.read(item.path);
+    const next = setParagraphTranslation(md, para.id, r.zh, r.theme);
+    if (next !== md) await this.app.vault.adapter.write(item.path, next);
+    const cur = (item.translations || []).find((t) => String(t.paragraphId) === String(para.id));
+    if (cur) cur.zh = r.zh;
+    else (item.translations = item.translations || []).push({ paragraphId: para.id, zh: r.zh });
+    if (r.theme) {
+      const target = item.paragraphs.find((x) => String(x.id) === String(para.id));
+      if (target) target.theme = r.theme;
+    }
+    this.library.loadedAt = 0;
+    return r.zh;
+  }
   async saveNotes(item, text) {
     const body = String(text ?? "").replace(/\r\n/g, "\n");
     item.notes = body.trim();
@@ -2894,6 +2947,8 @@ ${block}
         if (!zh) throw new Error("zh \u4E3A\u7A7A");
         if (heading && zh.length > Math.max(30, p.text.length * 3)) throw new Error("\u6807\u9898\u6BB5\u88AB\u6269\u5199");
         if (!heading) {
+          const engRun = zh.match(/[A-Za-z][A-Za-z'’-]*(?:\s+[a-z][A-Za-z'’-]*){2,}/);
+          if (engRun) throw new Error(`\u6709\u672A\u7FFB\u8BD1\u7684\u82F1\u6587\u7247\u6BB5\u300C${engRun[0].slice(0, 30)}\u300D`);
           const words = Math.max(1, p.text.split(/\s+/).filter(Boolean).length);
           const ratio = zh.length / words;
           if (ratio < 1) throw new Error(`\u8BD1\u6587\u8FC7\u77ED(${ratio.toFixed(2)})\uFF0C\u8BF7\u5B8C\u6574\u7FFB\u8BD1`);
@@ -3868,7 +3923,24 @@ var ElcView = class extends import_obsidian.ItemView {
       }
       const zh = it.translations.find((t) => String(t.paragraphId) === String(p.id));
       if (this.plugin.settings.showZh && zh?.zh) {
-        block.createEl("div", { cls: "elc-para-zh", text: zh.zh });
+        const zhEl = block.createEl("div", { cls: "elc-para-zh" });
+        const zhText = zhEl.createEl("span", { cls: "elc-para-zh-text", text: zh.zh });
+        const redo = zhEl.createEl("button", { cls: "elc-para-zh-redo", text: "\u21BB \u91CD\u8BD1" });
+        redo.title = "\u53EA\u91CD\u65B0\u7FFB\u8BD1\u8FD9\u4E00\u6BB5\u5E76\u5199\u56DE\u6587\u4EF6";
+        redo.onclick = async () => {
+          if (redo.hasClass("is-busy")) return;
+          redo.addClass("is-busy");
+          txt(redo, "\u91CD\u8BD1\u4E2D\u2026");
+          try {
+            txt(zhText, await this.plugin.retranslateParagraph(it, p));
+            new import_obsidian.Notice(`\u7B2C ${p.id} \u6BB5\u5DF2\u91CD\u8BD1`);
+          } catch (e) {
+            new import_obsidian.Notice(`\u91CD\u8BD1\u5931\u8D25\uFF1A${e && e.message || e}`);
+          } finally {
+            redo.removeClass("is-busy");
+            txt(redo, "\u21BB \u91CD\u8BD1");
+          }
+        };
       }
     }
     const vocabSec = body.createEl("div", { cls: "elc-vocab" });

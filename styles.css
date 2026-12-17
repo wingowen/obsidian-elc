@@ -128,7 +128,19 @@
   padding: 8px 10px;
   background: var(--background-secondary);
   border-radius: 8px;
+  display: flex; align-items: flex-start; gap: 10px;
 }
+.elc-para-zh-text { flex: 1 1 auto; min-width: 0; }
+.elc-para-zh-redo {
+  flex: 0 0 auto; font-size: 11px; line-height: 1;
+  padding: 4px 8px; border-radius: 6px;
+  background: none; border: 1px solid var(--background-modifier-border);
+  color: var(--text-faint); box-shadow: none; cursor: pointer;
+  opacity: 0; transition: opacity 0.15s;
+}
+.elc-para:hover .elc-para-zh-redo, .elc-para-zh-redo:focus, .elc-para-zh-redo.is-busy { opacity: 1; }
+.elc-para-zh-redo:hover { color: var(--text-normal); background: var(--background-primary); }
+@media (hover: none) { .elc-para-zh-redo { opacity: 1; } }
 
 .elc-sns { display: flex; flex-direction: column; gap: 2px; }
 .elc-sn-row { display: flex; gap: 10px; align-items: baseline; padding: 4px 6px; border-radius: 6px; }
