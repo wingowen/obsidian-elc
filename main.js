@@ -1077,6 +1077,29 @@ var WordModal = class extends import_obsidian.Modal {
     const meta = [this.entry.pos, core].filter(Boolean).join(" \xB7 ");
     if (meta) contentEl.createEl("div", { cls: "elc-modal-mean", text: meta });
     if (this.entry.core && this.entry.meaning) contentEl.createEl("div", { cls: "elc-modal-ctx", text: `\u6587\u4E2D\uFF1A${this.entry.meaning}` });
+    const dictBox = contentEl.createEl("div", { cls: "elc-dict" });
+    dictBox.createEl("div", { cls: "elc-dict-hint", text: "\u82F1\u6587\u91CA\u4E49\u52A0\u8F7D\u4E2D\u2026" });
+    this.plugin.fetchDict(this.entry.word).then((d) => {
+      if (!dictBox.isConnected) return;
+      dictBox.empty();
+      if (!d || d.miss || !d.groups || !d.groups.length) {
+        dictBox.createEl("div", { cls: "elc-dict-hint", text: "\u672A\u6536\u5F55\u82F1\u6587\u91CA\u4E49\uFF08\u8BCD\u7EC4\u3001\u4E13\u6709\u540D\u8BCD\u901A\u5E38\u67E5\u4E0D\u5230\uFF09" });
+        return;
+      }
+      dictBox.createEl("div", { cls: "elc-dict-title", text: "\u82F1\u6587\u91CA\u4E49 \xB7 Wiktionary" });
+      const posMap = { n: "noun", v: "verb", adj: "adjective", adv: "adverb", prep: "preposition", phr: "phrase" };
+      const want = posMap[String(this.entry.pos || "").replace(/\.$/, "").toLowerCase()] || "";
+      const groups = d.groups.slice().sort((a, b) => (b.pos === want ? 1 : 0) - (a.pos === want ? 1 : 0)).slice(0, 3);
+      for (const g of groups) {
+        const wrap = dictBox.createEl("div", { cls: "elc-dict-group" });
+        if (g.pos) wrap.createEl("span", { cls: "elc-dict-pos", text: g.pos });
+        const ol = wrap.createEl("ol", { cls: "elc-dict-defs" });
+        for (const dd of g.defs) {
+          const li = ol.createEl("li", { text: dd.def });
+          if (dd.example) li.createEl("div", { cls: "elc-dict-eg", text: dd.example });
+        }
+      }
+    });
     const aliases = aliasList(this.entry);
     if (aliases.length) contentEl.createEl("div", { cls: "elc-modal-ipa", text: `\u8BCD\u5F62\uFF1A${aliases.join(" \xB7 ")}` });
     if (this.entry.note) contentEl.createEl("div", { cls: "elc-modal-note", text: this.entry.note });
@@ -2439,6 +2462,67 @@ ${block}
     } catch (e) {
     }
     return "";
+  }
+  async loadDictCache() {
+    if (this._dictCache) return this._dictCache;
+    this._dictCache = {};
+    try {
+      const path = `${this.manifest.dir}/dict-cache.json`;
+      if (await this.app.vault.adapter.exists(path)) {
+        const obj = JSON.parse(await this.app.vault.adapter.read(path));
+        if (obj && typeof obj === "object") this._dictCache = obj;
+      }
+    } catch (e) {
+    }
+    return this._dictCache;
+  }
+  async persistDictCache() {
+    try {
+      await this.app.vault.adapter.write(`${this.manifest.dir}/dict-cache.json`, JSON.stringify(this._dictCache || {}));
+    } catch (e) {
+    }
+  }
+  async fetchDict(word, force = false) {
+    const w = String(word || "").trim();
+    const DAY2 = 864e5;
+    if (!/^[A-Za-z][A-Za-z'’-]*(\s+[A-Za-z][A-Za-z'’-]*){0,2}$/.test(w)) return { word: w, miss: true, at: Date.now() };
+    const cache = await this.loadDictCache();
+    const key = w.toLowerCase();
+    const hit = cache[key];
+    if (!force && hit && Date.now() - (hit.at || 0) < (hit.miss ? 7 : 90) * DAY2) return hit;
+    let out = { word: w, at: Date.now(), miss: true };
+    try {
+      const res = await (0, import_obsidian.requestUrl)({
+        url: `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(key)}`,
+        throw: false
+      });
+      if (res.status < 400 && Array.isArray(res.json)) {
+        const groups = [];
+        let phonetic = "";
+        for (const entry of res.json) {
+          if (!phonetic) {
+            for (const p of entry.phonetics || []) {
+              if (p.text) {
+                phonetic = p.text;
+                break;
+              }
+            }
+            if (!phonetic && entry.phonetic) phonetic = entry.phonetic;
+          }
+          for (const m of entry.meanings || []) {
+            const defs = (m.definitions || []).filter((d) => d && d.definition).slice(0, 4).map((d) => ({ def: d.definition, example: d.example || "" }));
+            if (defs.length) groups.push({ pos: m.partOfSpeech || "", defs });
+            if (groups.length >= 4) break;
+          }
+          if (groups.length >= 4) break;
+        }
+        if (groups.length) out = { word: w, at: Date.now(), phonetic, groups };
+      }
+    } catch (e) {
+    }
+    cache[key] = out;
+    this.persistDictCache();
+    return out;
   }
   async hasVocab(article, word) {
     const lib = await this.loadLibrary(true);
