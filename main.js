@@ -2675,6 +2675,14 @@ var ElcView = class extends import_obsidian.ItemView {
       const script = this.plugin.vocabScripts?.[String(item.word || "").toLowerCase()];
       const vZh = this.plugin.settings.ttsVoiceZh || "zh-CN-XiaoxiaoNeural";
       const vEn = this.plugin.settings.ttsVoiceEn || "en-GB-SoniaNeural";
+      const mobile = Boolean(import_obsidian.Platform?.isMobileApp || import_obsidian.Platform?.isMobile);
+      if (mobile) {
+        q.i++;
+        setTimeout(() => {
+          if (alive()) step();
+        }, 600);
+        return;
+      }
       if (script && (script.zh || script.en)) {
         if (script.zh) await this.speakAsync(script.zh, vZh);
         if (!alive()) return;
