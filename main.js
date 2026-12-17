@@ -896,6 +896,7 @@ var KnowledgeCardModal = class extends import_obsidian.Modal {
   onOpen() {
     const { contentEl } = this;
     contentEl.addClass("elc-import");
+    contentEl.addClass("elc-kc-modal");
     const edit = this.existing;
     contentEl.createEl("div", { cls: "elc-modal-word", text: edit ? "\u7F16\u8F91\u77E5\u8BC6\u5361\u7247" : "\u6DFB\u52A0\u77E5\u8BC6\u5361\u7247" });
     const state = {
@@ -1331,11 +1332,8 @@ var ElcPlugin = class extends import_obsidian.Plugin {
       })
     );
     this.addSettingTab(new ElcSettingTab(this.app, this));
-    this.mountNativeSelection();
   }
   onunload() {
-    if (this.nativeTip) this.nativeTip.remove();
-    this.nativeTip = null;
   }
   base(sub) {
     const root = (this.settings.dataRoot || "").trim().replace(/^\/+|\/+$/g, "");
@@ -2132,75 +2130,6 @@ ${block}
     if (added) await this.saveVocabScripts(map);
     return added;
   }
-  mountNativeSelection() {
-    if (typeof document === "undefined" || !document.body) return;
-    const tip = document.createElement("button");
-    tip.className = "elc-sel-tip";
-    tip.textContent = "+ \u8BCD\u6761";
-    tip.style.display = "none";
-    tip.addEventListener("mousedown", (e) => e.preventDefault());
-    tip.onclick = () => this.addVocabFromNative();
-    document.body.appendChild(tip);
-    this.nativeTip = tip;
-    this.registerDomEvent(document, "mouseup", () => setTimeout(() => this.updateNativeTip(), 30));
-    this.registerDomEvent(document, "selectionchange", () => setTimeout(() => this.updateNativeTip(), 70));
-  }
-  hideNativeTip() {
-    if (this.nativeTip) this.nativeTip.style.display = "none";
-    this.nativePayload = null;
-  }
-  updateNativeTip() {
-    const tip = this.nativeTip;
-    if (!tip) return;
-    const sel = document.getSelection();
-    if (!sel || sel.isCollapsed || !sel.rangeCount) return this.hideNativeTip();
-    const range = sel.getRangeAt(0);
-    const node = range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer;
-    if (!node || !node.closest) return this.hideNativeTip();
-    if (node.closest(".elc-root")) return this.hideNativeTip();
-    const host = node.closest(".markdown-preview-view, .markdown-reading-view");
-    if (!host) return this.hideNativeTip();
-    const file = this.app.workspace.getActiveFile();
-    if (!file || !file.path.endsWith(".md")) return this.hideNativeTip();
-    const inScope = file.path.startsWith(`${this.base("reading")}/`) || file.path.startsWith(`${this.base("listening")}/`);
-    if (!inScope) return this.hideNativeTip();
-    let text = sel.toString().replace(/\s+/g, " ").trim();
-    text = text.replace(/^[\s\"'“”‘’(]+|[\s\"'“”‘’;,.!?)]+$/g, "").trim();
-    if (!text || text.length > 60) return this.hideNativeTip();
-    let rect = range.getBoundingClientRect();
-    if (!rect.width && !rect.height) {
-      const r0 = range.getClientRects()[0];
-      if (r0) rect = r0;
-    }
-    if (!rect.width && !rect.height) return this.hideNativeTip();
-    const block = node.closest("p, li, div") || host;
-    this.nativePayload = { text, context: (block.textContent || "").trim(), path: file.path, title: file.basename };
-    tip.style.display = "flex";
-    tip.style.visibility = "hidden";
-    const tw = tip.offsetWidth || 120;
-    const th = tip.offsetHeight || 30;
-    const left = Math.min(window.innerWidth - tw - 8, Math.max(8, rect.left + rect.width / 2 - tw / 2));
-    let top = rect.top - th - 8;
-    if (top < 8) top = Math.min(window.innerHeight - th - 8, rect.bottom + 8);
-    tip.style.left = `${left}px`;
-    tip.style.top = `${Math.max(8, top)}px`;
-    tip.style.visibility = "visible";
-  }
-  addVocabFromNative() {
-    const payload = this.nativePayload;
-    if (!payload) return;
-    this.hideNativeTip();
-    const type = payload.path.startsWith(`${this.base("listening")}/`) ? "listening" : "reading";
-    const article = { path: payload.path, title: payload.title, type, vocab: [] };
-    new AddVocabModal(this.app, this, article, payload.text, payload.context, async () => {
-      new import_obsidian.Notice(`\u5DF2\u52A0\u5165\u8BCD\u6761\uFF1A${payload.text}`);
-      this.library.loadedAt = 0;
-      const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE);
-      for (const leaf of leaves) {
-        if (leaf.view && leaf.view.render) leaf.view.render();
-      }
-    }).open();
-  }
   providerBase(provider) {
     if (provider === "openrouter") return "https://openrouter.ai/api/v1";
     if (provider === "zhipu") return "https://open.bigmodel.cn/api/paas/v4";
@@ -2805,10 +2734,18 @@ var ElcView = class extends import_obsidian.ItemView {
     }
     if (!rect.width && !rect.height) return this.hideSelectionTip();
     this.selPayload = { text, context: (para.textContent || "").trim(), para };
-    tip.textContent = "+ \u8BCD\u6761";
-    tip.style.display = "block";
-    tip.style.left = `${Math.min(window.innerWidth - 120, Math.max(8, rect.left + rect.width / 2 - 40))}px`;
-    tip.style.top = `${Math.max(8, rect.top - 40)}px`;
+    tip.style.display = "flex";
+    tip.style.visibility = "hidden";
+    const tw = tip.offsetWidth || 120;
+    const th = tip.offsetHeight || 30;
+    const left = Math.min(window.innerWidth - tw - 8, Math.max(8, rect.left + rect.width / 2 - tw / 2));
+    let top = rect.top - th - 8;
+    const bar = this.root.querySelector(".elc-tools");
+    const barBottom = bar ? bar.getBoundingClientRect().bottom : 0;
+    if (top < 8 || top < barBottom) top = Math.min(window.innerHeight - th - 8, rect.bottom + 8);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.max(8, top)}px`;
+    tip.style.visibility = "visible";
   }
   addVocabFromSelection() {
     const payload = this.selPayload;

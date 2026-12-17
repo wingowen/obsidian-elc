@@ -1,9 +1,9 @@
 {
   "id": "elc-english",
   "name": "英语学习中心",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "minAppVersion": "1.4.0",
-  "description": "Markdown 精读、词条与知识卡片：译文、发音、听力时间戳、复习队列与用法卡片。",
+  "description": "把 vault 里的 Markdown 精读材料渲染成学习视图：段落译文、词条卡片、有道发音、听力逐句时间戳与生词本。",
   "author": "wingo",
   "isDesktopOnly": false
 }
