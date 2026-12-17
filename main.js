@@ -1190,7 +1190,23 @@ var AddVocabModal = class extends import_obsidian.Modal {
         category: editEntry ? editEntry.category || "word" : /\s/.test(this.word.trim()) ? "collocation" : "word"
       };
       if (this.context) contentEl.createEl("div", { cls: "elc-import-hint", text: `\u4E0A\u4E0B\u6587\uFF1A${this.context.slice(0, 120)}` });
+      let dictHintEl = null;
+      let dictSeq = 0;
+      const prefetchDict = async () => {
+        const w = state.word;
+        if (!w || !dictHintEl) return;
+        const seq = ++dictSeq;
+        txt(dictHintEl, "\u6B63\u5728\u83B7\u53D6\u82F1\u6587\u91CA\u4E49\u2026");
+        let d = null;
+        try {
+          d = await this.plugin.fetchDict(w);
+        } catch (e) {
+        }
+        if (!this.contentEl.isConnected || seq !== dictSeq || state.word !== w) return;
+        txt(dictHintEl, d && d.groups && d.groups.length ? "\u82F1\u6587\u91CA\u4E49\u5DF2\u7F13\u5B58\uFF0C\u8BCD\u6761\u70B9\u5F00\u5373\u53EF\u5BF9\u7167" : "\u672A\u6536\u5F55\u82F1\u6587\u91CA\u4E49\uFF08\u8BCD\u7EC4\u3001\u4E13\u6709\u540D\u8BCD\u901A\u5E38\u67E5\u4E0D\u5230\uFF09");
+      };
       setTimeout(() => autoFetchPhonetic(), 0);
+      setTimeout(() => prefetchDict(), 0);
       let ipaInput = null;
       let posInput = null;
       let meanInput = null;
@@ -1217,8 +1233,10 @@ var AddVocabModal = class extends import_obsidian.Modal {
         t.setValue(state.word).setPlaceholder("\u5212\u8BCD\u540E\u81EA\u52A8\u5E26\u5165\uFF0C\u4E5F\u53EF\u624B\u8F93").onChange((v) => {
           state.word = v.trim();
           if (!state.phonetic) setTimeout(() => autoFetchPhonetic(), 280);
+          setTimeout(() => prefetchDict(), 500);
         });
       });
+      dictHintEl = contentEl.createEl("div", { cls: "elc-dict-hint", text: "\u6B63\u5728\u83B7\u53D6\u82F1\u6587\u91CA\u4E49\u2026" });
       new import_obsidian.Setting(contentEl).setName("\u97F3\u6807").addText((t) => {
         ipaInput = t.inputEl;
         t.setValue(state.phonetic).setPlaceholder("/\u2026/").onChange((v) => state.phonetic = v.trim());
