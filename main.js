@@ -382,6 +382,19 @@ var PROMPT_CATALOG = [
     }
   },
   {
+    id: "quickAsk",
+    title: "AI \u5FEB\u901F\u95EE\u7B54",
+    where: "\u9605\u8BFB / \u542C\u529B\u8BE6\u60C5\u9875 \u2192 \u53F3\u4E0B\u89D2\u300CAI \u5FEB\u901F\u95EE\u7B54\u300D\uFF0C\u5212\u8BCD\u540E\u63D0\u95EE\u53EF\u5E26\u4E0A\u9009\u4E2D\u539F\u6587",
+    temp: 0.3,
+    cfg: "main",
+    sample: {
+      title: "PLAY IS A SERIOUS BUSINESS",
+      selection: "Play may look like a carefree and exuberant way to pass the time",
+      history: "",
+      question: "limits \u4E3A\u4EC0\u4E48\u8981\u52A0 s\uFF1F\u4E3A\u4EC0\u4E48\u7528 to\uFF1F"
+    }
+  },
+  {
     id: "quiz",
     title: "\u751F\u6210\u8BB0\u5FC6\u9898",
     where: "\u6587\u7AE0\u9875 \u2192 \u751F\u6210\u8BB0\u5FC6\u9898\uFF088 \u9898\uFF09",
@@ -632,6 +645,24 @@ ${ctx.zh}` : "",
     ].join("\n");
     return { system, user: String(ctx.sample || ""), ...meta };
   }
+  if (id === "quickAsk") {
+    const system = [
+      "\u4F60\u662F\u82F1\u8BED\u5B66\u4E60\u52A9\u624B\uFF0C\u5B66\u751F\u5728\u8BFB\u4E00\u7BC7\u82F1\u6587\u6587\u7AE0\uFF08\u591A\u4E3A\u96C5\u601D\u771F\u9898\uFF09\u65F6\u968F\u624B\u63D0\u95EE\uFF0C\u4F60\u8981\u56DE\u7B54\u4ED6\u8FD9\u4E00\u4E2A\u5177\u4F53\u7591\u95EE\uFF0C\u800C\u4E0D\u662F\u4ECB\u7ECD\u67D0\u4E2A\u8BDD\u9898\u3002",
+      "\u7B2C\u4E00\u884C\u76F4\u63A5\u7ED9\u7ED3\u8BBA\uFF0C\u4E0D\u8981\u300C\u8FD9\u662F\u4E2A\u597D\u95EE\u9898\u300D\u300C\u7B80\u5355\u6765\u8BF4\u300D\u8FD9\u7C7B\u5F00\u573A\u767D\u3002",
+      "\u6B63\u6587\u63A7\u5236\u5728 2 \u5230 4 \u6761\u8981\u70B9\uFF0C\u80FD\u4E09\u884C\u8BF4\u6E05\u5C31\u4E0D\u8981\u5199\u4E94\u6BB5\u3002",
+      "\u5FC5\u987B\u7528\u4E2D\u6587\u4F5C\u7B54\uFF0C\u53EA\u6709\u8BCD\u6761\u3001\u642D\u914D\u548C\u4F8B\u53E5\u4FDD\u7559\u82F1\u6587\uFF1B\u4E0D\u8981\u6574\u6BB5\u7528\u82F1\u6587\u56DE\u7B54\u3002",
+      "\u95EE\u7528\u6CD5\uFF1A\u7ED9\u53EF\u6267\u884C\u7684\u89C4\u5219\u4E0E\u6B63\u8BEF\u5BF9\u6BD4\u4F8B\u53E5\uFF1B\u95EE\u4E3A\u4EC0\u4E48\u662F\u8FD9\u4E2A\u5F62\u5F0F\uFF1A\u8BF4\u660E\u5B83\u5728\u53E5\u4E2D\u7684\u8BED\u6CD5\u89D2\u8272\u548C\u89C4\u5219\uFF1B\u95EE\u67D0\u5904\u5728\u6587\u4E2D\u4EC0\u4E48\u610F\u601D\uFF1A\u5148\u5F15\u539F\u6587\u7247\u6BB5\u518D\u89E3\u91CA\uFF1B\u95EE\u6982\u5FF5\uFF1A\u4E00\u53E5\u8BDD\u5B9A\u4E49\u52A0\u4E00\u4E2A\u4F8B\u5B50\u3002",
+      "\u53EA\u7528 Markdown \u7684\u77ED\u5217\u8868\u3001\u7C97\u4F53\u548C\u884C\u5185\u4EE3\u7801\uFF0C\u4E0D\u8981\u4E00\u7EA7\u6807\u9898\uFF0C\u4E0D\u8981\u7ED3\u5C3E\u603B\u7ED3\u6BB5\u3002",
+      "\u62FF\u4E0D\u51C6\u5C31\u76F4\u63A5\u8BF4\u62FF\u4E0D\u51C6\uFF0C\u4E0D\u8981\u7F16\u9020\u8BCD\u4E49\u3001\u642D\u914D\u6216\u4E8B\u5B9E\u3002",
+      "\u5B66\u751F\u82E5\u7ED9\u4E86\u300C\u9009\u4E2D\u539F\u6587\u300D\uFF0C\u89E3\u91CA\u8981\u843D\u5728\u8FD9\u4E00\u5904\u4E0A\u4E0B\u6587\u4E0A\uFF1B\u82E5\u7ED9\u4E86\u300C\u6B64\u524D\u5BF9\u8BDD\u300D\uFF0C\u63A5\u7740\u4E0A\u6587\u56DE\u7B54\uFF0C\u4E0D\u8981\u91CD\u590D\u5DF2\u7ECF\u8BF4\u8FC7\u7684\u5185\u5BB9\u3002"
+    ].join("\n");
+    const parts = [`\u6587\u7AE0\uFF1A${ctx.title || "\uFF08\u672A\u63D0\u4F9B\uFF09"}`];
+    if (ctx.selection) parts.push(`\u9009\u4E2D\u539F\u6587\uFF1A${ctx.selection}`);
+    if (ctx.history) parts.push(`\u6B64\u524D\u5BF9\u8BDD\uFF1A
+${ctx.history}`);
+    parts.push(`\u6211\u7684\u95EE\u9898\uFF1A${ctx.question || ""}`);
+    return { system, user: parts.join("\n\n"), ...meta };
+  }
   throw new Error(`\u672A\u77E5\u63D0\u793A\u8BCD\uFF1A${id}`);
 }
 function scriptIssue(row) {
@@ -680,7 +711,9 @@ var DEFAULT_SETTINGS = {
   ttsCmd: "/opt/homebrew/bin/uv run --with edge-tts python",
   ttsVoiceZh: "zh-CN-XiaoxiaoNeural",
   ttsVoiceEn: "en-GB-SoniaNeural",
-  ttsRate: "+0%"
+  ttsRate: "+0%",
+  notesCollapsed: false,
+  qaCollapsed: true
 };
 var REVIEW_INTERVALS = [1, 3, 7, 15, 30, 60];
 var DAY = 864e5;
@@ -2775,6 +2808,25 @@ ${block}
     }
     return res.json?.choices?.[0]?.message?.content || "";
   }
+  async quickAsk(item, question, opts = {}) {
+    const history = Array.isArray(opts.history) ? opts.history.filter((h) => h && h.a).slice(-3) : [];
+    const hist = history.map((h) => `\u95EE\uFF1A${h.q}
+\u7B54\uFF1A${String(h.a).slice(0, 500)}`).join("\n\n");
+    const { system, user, temperature } = buildPrompt("quickAsk", {
+      title: item.title || "",
+      selection: opts.selection || "",
+      history: hist,
+      question
+    });
+    const out = await this.aiChat(
+      [
+        { role: "system", content: system },
+        { role: "user", content: user }
+      ],
+      temperature
+    );
+    return String(out || "").trim();
+  }
   aiParse(text) {
     const raw = String(text).trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
     try {
@@ -3434,7 +3486,7 @@ var ElcView = class extends import_obsidian.ItemView {
     this._scrollKeep = { body: b ? b.scrollTop : 0, root: root.scrollTop || 0 };
   }
   async render() {
-    document.querySelectorAll(".elc-notes-float").forEach((el) => el.remove());
+    document.querySelectorAll(".elc-float-stack").forEach((el) => el.remove());
     const root = this.root;
     if (!root) return;
     const keepTop = this._scrollKeep;
@@ -3849,15 +3901,128 @@ var ElcView = class extends import_obsidian.ItemView {
       }
     }
     await this.renderLearnBlock(body, it);
-    this.renderNotesFloat(body, it);
+    this.renderFloats(body, it);
   }
-  renderNotesFloat(host, it) {
-    document.querySelectorAll(".elc-notes-float").forEach((el) => el.remove());
-    const panel = document.body.createEl("div", { cls: "elc-notes-float" });
-    panel.style.position = "fixed";
-    panel.style.zIndex = "999999";
-    panel.style.right = "20px";
-    panel.style.bottom = "20px";
+  qaThread(it) {
+    this._qa = this._qa || /* @__PURE__ */ new Map();
+    const key = it.path || it.title || "x";
+    if (!this._qa.has(key)) this._qa.set(key, []);
+    return this._qa.get(key);
+  }
+  renderFloats(host, it) {
+    document.querySelectorAll(".elc-float-stack").forEach((el) => el.remove());
+    const stack = document.body.createEl("div", { cls: "elc-float-stack" });
+    this.renderQaFloat(stack, it);
+    this.renderNotesFloat(stack, it);
+  }
+  renderQaFloat(stack, it) {
+    const s = this.plugin.settings;
+    const panel = stack.createEl("div", { cls: "elc-float elc-qa" });
+    if (s.qaCollapsed) panel.addClass("is-collapsed");
+    const head = panel.createEl("div", { cls: "elc-notes-head" });
+    const label = head.createEl("div", { cls: "elc-notes-label" });
+    label.createEl("b", { text: "AI \u5FEB\u901F\u95EE\u7B54" });
+    const state = label.createEl("span", { cls: "elc-notes-state", text: "" });
+    const fold = head.createEl("button", { cls: "elc-notes-fold", text: s.qaCollapsed ? "\u25B4" : "\u25BE" });
+    fold.title = "\u6298\u53E0 / \u5C55\u5F00";
+    const box = panel.createEl("div", { cls: "elc-notes-body" });
+    const thread = box.createEl("div", { cls: "elc-qa-thread is-hidden" });
+    const chip = box.createEl("div", { cls: "elc-qa-chip is-hidden" });
+    const wrap = box.createEl("div", { cls: "elc-qa-inputwrap" });
+    const input = wrap.createEl("textarea", { cls: "elc-qa-input" });
+    input.rows = 2;
+    input.placeholder = "\u95EE\u70B9\u4EC0\u4E48\u2026\uFF08\u2318/Ctrl + Enter \u53D1\u9001\uFF09";
+    const send = wrap.createEl("button", { cls: "elc-btn is-on elc-qa-send", text: "\u95EE" });
+    const setFold = async (collapsed) => {
+      panel.toggleClass("is-collapsed", collapsed);
+      txt(fold, collapsed ? "\u25B4" : "\u25BE");
+      this.plugin.settings.qaCollapsed = collapsed;
+      await this.plugin.saveSettings();
+    };
+    fold.onclick = (e) => {
+      e.stopPropagation();
+      setFold(!panel.hasClass("is-collapsed"));
+    };
+    head.onclick = (e) => {
+      if (e.target.closest?.("button")) return;
+      if (panel.hasClass("is-collapsed")) setFold(false);
+    };
+    const renderChip = () => {
+      const v = this._qaSel || "";
+      chip.toggleClass("is-hidden", !v);
+      chip.empty();
+      if (!v) return;
+      const t = chip.createEl("span", { cls: "elc-qa-chip-text", text: `\u5E26\u4E0A\u9009\u4E2D\uFF1A${v.slice(0, 40)}${v.length > 40 ? "\u2026" : ""}` });
+      t.title = v;
+      const x = chip.createEl("button", { cls: "elc-notes-fold", text: "\xD7" });
+      x.onclick = () => {
+        this._qaSel = "";
+        renderChip();
+      };
+    };
+    const renderThread = () => {
+      const list = this.qaThread(it);
+      thread.empty();
+      thread.toggleClass("is-hidden", !list.length);
+      for (const c of list) {
+        const item = thread.createEl("div", { cls: "elc-qa-item" });
+        const q = item.createEl("div", { cls: "elc-qa-q" });
+        if (c.sel) q.createEl("span", { cls: "elc-qa-ref", text: `\u300C${c.sel.slice(0, 26)}${c.sel.length > 26 ? "\u2026" : ""}\u300D` });
+        q.createEl("span", { text: c.q });
+        const a = item.createEl("div", { cls: "elc-qa-a" });
+        if (c.err) a.createEl("div", { cls: "elc-qa-err", text: `\u51FA\u9519\u4E86\uFF1A${c.err}` });
+        else if (!c.a) a.createEl("div", { cls: "elc-qa-wait", text: "\u601D\u8003\u4E2D\u2026" });
+        else import_obsidian.MarkdownRenderer.render(this.app, c.a, a, it.path || "", this).catch(() => a.setText(c.a));
+      }
+      thread.scrollTop = thread.scrollHeight;
+    };
+    const ask = async () => {
+      const q = input.value.trim();
+      if (!q) return;
+      if (!this.plugin.settings.aiKey) return new import_obsidian.Notice("\u5148\u5728\u8BBE\u7F6E\u91CC\u586B API Key \u4E0E\u6A21\u578B");
+      const list = this.qaThread(it);
+      const entry = { q, a: "", err: "", sel: this._qaSel || "" };
+      list.push(entry);
+      input.value = "";
+      this._qaSel = "";
+      renderChip();
+      renderThread();
+      send.disabled = true;
+      txt(state, "\u601D\u8003\u4E2D\u2026");
+      try {
+        entry.a = await this.plugin.quickAsk(it, q, { selection: entry.sel, history: list.slice(0, -1) });
+        txt(state, "");
+      } catch (e) {
+        entry.err = String(e && e.message || e);
+        txt(state, "\u51FA\u9519\u4E86");
+      } finally {
+        send.disabled = false;
+        renderThread();
+      }
+    };
+    send.onclick = ask;
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        ask();
+      }
+    });
+    stack.addEventListener(
+      "pointerdown",
+      () => {
+        const sel = String(window.getSelection() || "").trim();
+        if (sel.length > 1 && sel.length < 300) {
+          this._qaSel = sel;
+          renderChip();
+        }
+      },
+      true
+    );
+    renderThread();
+    renderChip();
+  }
+  renderNotesFloat(stack, it) {
+    const panel = stack.createEl("div", { cls: "elc-float elc-notes-float" });
     if (this.plugin.settings.notesCollapsed) panel.addClass("is-collapsed");
     const head = panel.createEl("div", { cls: "elc-notes-head" });
     const label = head.createEl("div", { cls: "elc-notes-label" });
