@@ -356,6 +356,7 @@ var DEFAULT_SETTINGS = {
   dataRoot: "",
   showZh: true,
   sortOrder: "desc",
+  cardAutoSec: 15,
   aiBase: "",
   aiKey: "",
   aiModel: "",
@@ -983,6 +984,174 @@ var KnowledgeCardModal = class extends import_obsidian.Modal {
   }
   onClose() {
     this.contentEl.empty();
+  }
+};
+var KnowledgeCardViewer = class extends import_obsidian.Modal {
+  constructor(app, plugin, rows, index, onChanged = null) {
+    super(app);
+    this.plugin = plugin;
+    this.rows = rows || [];
+    this.index = Math.max(0, Math.min(Number(index) || 0, this.rows.length - 1));
+    this.onChanged = onChanged;
+    this.timer = null;
+    this.playing = false;
+    this.body = null;
+    this.foot = null;
+  }
+  onOpen() {
+    this.modalEl.addClass("elc-kc-view-modal");
+    this.contentEl.addClass("elc-kc-view");
+    this.titleEl.setText("\u77E5\u8BC6\u5361\u7247");
+    this.render();
+    this.registerDomEvent(document, "keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        this.step(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        this.step(1);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        this.togglePlay();
+      }
+    });
+  }
+  onClose() {
+    this.stop();
+    this.contentEl.empty();
+  }
+  current() {
+    return this.rows[this.index] || null;
+  }
+  render() {
+    const el = this.contentEl;
+    el.empty();
+    if (!this.rows.length) {
+      el.createEl("div", { cls: "elc-empty", text: "\u8FD8\u6CA1\u6709\u77E5\u8BC6\u5361\u7247" });
+      return;
+    }
+    const r = this.current();
+    const head = el.createEl("div", { cls: "elc-kcview-head" });
+    head.createEl("div", { cls: "elc-kcview-phrase", text: r.c.phrase });
+    head.createEl("div", {
+      cls: "elc-kcview-src",
+      text: `${r.it.seq ? r.it.seq + " \xB7 " : ""}${r.it.title}${r.c.created ? " \xB7 " + String(r.c.created).slice(0, 10) : ""}`
+    });
+    const stage = el.createEl("div", { cls: "elc-kcview-stage" });
+    const prev = stage.createEl("button", { cls: "elc-kcview-arrow", text: "\u2039" });
+    prev.title = "\u4E0A\u4E00\u5F20\uFF08\u2190\uFF09";
+    prev.onclick = () => this.step(-1);
+    const body = stage.createEl("div", { cls: "elc-kcview-body" });
+    const next = stage.createEl("button", { cls: "elc-kcview-arrow", text: "\u203A" });
+    next.title = "\u4E0B\u4E00\u5F20\uFF08\u2192\uFF09";
+    next.onclick = () => this.step(1);
+    if (this.index === 0) prev.addClass("is-off");
+    if (this.index >= this.rows.length - 1) next.addClass("is-off");
+    this.body = body;
+    if (r.c.question) {
+      const q = body.createEl("div", { cls: "elc-kcview-q" });
+      q.createEl("span", { cls: "elc-kcview-label", text: "\u6211\u7684\u7591\u95EE" });
+      q.createEl("div", { cls: "elc-kcview-qtext", text: r.c.question });
+    }
+    if (r.c.context) body.createEl("div", { cls: "elc-kcview-context", text: r.c.context.slice(0, 200) });
+    const ans = body.createEl("div", { cls: "elc-kcview-answer" });
+    if (r.c.answer) {
+      import_obsidian.MarkdownRenderer.render(this.app, String(r.c.answer), ans, r.it.path || "", this).catch(() => {
+        ans.setText(String(r.c.answer));
+      });
+    } else {
+      ans.createEl("div", { cls: "elc-kcview-empty", text: "\u8FD9\u5F20\u5361\u7247\u8FD8\u6CA1\u6709\u89E3\u91CA\uFF0C\u70B9\u300C\u7F16\u8F91\u300D\u8865\u5145\u3002" });
+    }
+    const foot = el.createEl("div", { cls: "elc-kcview-foot" });
+    this.foot = foot;
+    foot.createEl("span", { cls: "elc-kcview-count", text: `${this.index + 1} / ${this.rows.length}` });
+    const play = foot.createEl("button", {
+      cls: "elc-btn elc-kcview-play" + (this.playing ? " is-on" : ""),
+      text: this.playing ? "\u23F8 \u6682\u505C" : "\u25B6 \u81EA\u52A8\u64AD\u653E"
+    });
+    play.onclick = () => this.togglePlay();
+    const secWrap = foot.createEl("label", { cls: "elc-kcview-sec" });
+    secWrap.createEl("span", { text: "\u6BCF" });
+    const sec = secWrap.createEl("input", { cls: "elc-kcview-secinput" });
+    sec.type = "number";
+    sec.min = "3";
+    sec.max = "600";
+    sec.value = String(this.plugin.settings.cardAutoSec || 15);
+    secWrap.createEl("span", { text: "\u79D2" });
+    sec.onchange = async () => {
+      const v = Math.max(3, Math.min(600, Number(sec.value) || 15));
+      sec.value = String(v);
+      this.plugin.settings.cardAutoSec = v;
+      await this.plugin.saveSettings();
+      if (this.playing) {
+        this.stop();
+        this.start();
+      }
+    };
+    const edit = foot.createEl("button", { cls: "elc-btn", text: "\u7F16\u8F91" });
+    edit.onclick = () => this.editCurrent();
+    const close = foot.createEl("button", { cls: "elc-btn", text: "\u5173\u95ED" });
+    close.onclick = () => this.close();
+    if (this.playing) this.start();
+  }
+  editCurrent() {
+    const r = this.current();
+    if (!r) return;
+    this.stop();
+    new KnowledgeCardModal(this.app, this.plugin, r.it, r.c.phrase, r.c.context || "", async () => {
+      await this.reload();
+      if (this.onChanged) await this.onChanged();
+    }, r.c).open();
+  }
+  async reload() {
+    const lib = await this.plugin.loadLibrary(true);
+    const rows = [];
+    for (const it of [...lib.reading, ...lib.listening]) {
+      for (const c of it.cards || []) rows.push({ it, c });
+    }
+    rows.sort((a, b) => String(b.c.created || "").localeCompare(String(a.c.created || "")));
+    const cur = this.current();
+    this.rows = rows;
+    if (cur) {
+      const i = rows.findIndex((x) => x.c.id === cur.c.id);
+      this.index = i >= 0 ? i : Math.min(this.index, rows.length - 1);
+    }
+    this.render();
+  }
+  step(d) {
+    const next = this.index + d;
+    if (next < 0 || next >= this.rows.length) return;
+    this.index = next;
+    this.render();
+  }
+  start() {
+    this.stop();
+    this.playing = true;
+    const ms = Math.max(3, Number(this.plugin.settings.cardAutoSec) || 15) * 1e3;
+    this.timer = window.setInterval(() => {
+      if (this.index >= this.rows.length - 1) {
+        this.stop();
+        new import_obsidian.Notice("\u5DF2\u5230\u6700\u540E\u4E00\u5F20");
+        this.render();
+        return;
+      }
+      this.index += 1;
+      this.render();
+    }, ms);
+  }
+  stop() {
+    this.playing = false;
+    if (this.timer) window.clearInterval(this.timer);
+    this.timer = null;
+  }
+  togglePlay() {
+    if (this.playing) {
+      this.stop();
+      this.render();
+    } else if (this.rows.length > 1) {
+      this.start();
+      this.render();
+    }
   }
 };
 var ImportModal = class extends import_obsidian.Modal {
@@ -3379,9 +3548,12 @@ var ElcView = class extends import_obsidian.ItemView {
           const preview = String(r.c.answer).replace(/[*#>`]/g, "").replace(/\s+/g, " ").trim();
           card.createEl("div", { cls: "elc-kc-a", text: preview.slice(0, 160) + (preview.length > 160 ? "\u2026" : "") });
         }
-        card.onclick = () => new KnowledgeCardModal(this.app, this.plugin, r.it, r.c.phrase, r.c.context || "", async () => {
-          this.render();
-        }, r.c).open();
+        card.onclick = () => {
+          const idx = hit.findIndex((x) => x.c.id === r.c.id);
+          new KnowledgeCardViewer(this.app, this.plugin, hit, idx, async () => {
+            await this.render();
+          }).open();
+        };
       }
     };
     search.oninput = () => draw(search.value);
