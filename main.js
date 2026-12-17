@@ -128,10 +128,10 @@ function toMarkdown(material, { type = "reading", audioFile = "" } = {}) {
     parts.push(
       "<!-- elc:vocab -->",
       table(
-        ["word", "phonetic", "pos", "meaning", "note", "category"],
+        ["word", "phonetic", "pos", "meaning", "core", "note", "category"],
         a.vocab.map((v) => {
           const sm = splitMeaning(v.meaning, v.note);
-          return [v.word, v.phonetic, v.pos, sm.meaning, sm.note, v.category];
+          return [v.word, v.phonetic, v.pos, sm.meaning, v.core || "", sm.note, v.category];
         })
       ),
       "<!-- /elc:vocab -->",
@@ -238,6 +238,7 @@ function parseMarkdown(text) {
     phonetic: r.phonetic || "",
     pos: r.pos || "",
     meaning: r.meaning || "",
+    core: r.core || "",
     note: r.note || "",
     category: r.category === "collocation" ? "collocation" : "word"
   }));
@@ -371,8 +372,18 @@ var PROMPT_CATALOG = [
     }
   },
   {
+    id: "wordCore",
+    title: "\u8BCD\u6761\u8BCD\u5178\u4E49",
+    where: "\u6DFB\u52A0\u8BCD\u6761 / AI \u8865\u91CA\u4E49\uFF1A\u5148\u4E0D\u770B\u4E0A\u4E0B\u6587\uFF0C\u53D6\u8BE5\u8BCD\u672C\u8EAB\u7684\u8BCD\u5178\u4E49",
+    temp: 0.1,
+    cfg: "main",
+    sample: {
+      word: "federation"
+    }
+  },
+  {
     id: "fillWord",
-    title: "\u5355\u8BCD\u81EA\u52A8\u586B\u5199",
+    title: "\u5355\u8BCD\u4E0A\u4E0B\u6587\u4E49",
     where: "\u6DFB\u52A0\u8BCD\u6761\u65F6\u8865\u8BCD\u6027\u3001\u91CA\u4E49\u3001\u642D\u914D",
     temp: 0.2,
     cfg: "main",
@@ -505,11 +516,22 @@ ${ctx.words || "\uFF08\u6682\u65E0\uFF09"}
       "\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\uFF0C\u9762\u5411\u96C5\u601D 6.5\u20137 \u5206\u5B66\u4E60\u8005\u3002\u4E25\u683C\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u6216\u4EE3\u7801\u5757\u3002",
       '\u7ED3\u6784\uFF1A{"pos":"n","meaning":"\u8BE5\u8BCD\u5728\u6B64\u4E0A\u4E0B\u6587\u91CC\u7684\u4E2D\u6587\u77ED\u4E49\uFF0C\u226412\u5B57","note":"\u642D\u914D\u6216\u540C\u4E49\u66FF\u6362\uFF0C\u226450\u5B57"}',
       "pos \u53EA\u80FD\u53D6\u5176\u4E00\uFF1An | v | adj | adv | phrase\uFF08\u591A\u8BCD\u7EC4\u5408\u5199 phrase\uFF09\uFF1B\u4E09\u4E2A\u5B57\u6BB5\u90FD\u8981\u7ED9\u3002",
+      "meaning \u5199\u672C\u53E5\u8BED\u5883\u91CC\u5B9E\u9645\u6307\u7684\u90A3\u4E2A\u5177\u4F53\u610F\u601D\uFF0C\u4E0D\u8981\u5199\u5355\u8BCD\u7684\u901A\u7528\u8BCD\u5178\u4E49\u3002",
+      "\u82E5\u8BE5\u8BCD\u5728\u6587\u4E2D\u662F\u4E13\u6709\u540D\u8BCD\u7684\u4E00\u90E8\u5206\uFF08\u673A\u6784\u3001\u7EC4\u7EC7\u3001\u8D5B\u4E8B\u540D\uFF0C\u5E38\u5927\u5199\u5F00\u5934\uFF09\uFF0Cmeaning \u5199\u8FD9\u4E2A\u4E13\u6709\u540D\u8BCD\u6574\u4F53\u7684\u4E2D\u6587\uFF0C\u4F8B\u5982 International Athletic Federation \u2192 \u56FD\u9645\u4F53\u80B2\u8054\u5408\u4F1A\u3002",
       "meaning \u4E0D\u8981\u53E5\u5B50\u3001\u4E0D\u8981\u97F3\u6807\u3001\u4E0D\u8981\u7F29\u5199\u89E3\u91CA\u3002"
     ].join("\n");
     const user = `\u8BCD\uFF1A${ctx.word}
 \u6750\u6599\uFF1A${ctx.title || ""}
 \u4E0A\u4E0B\u6587\uFF1A${String(ctx.context || "").slice(0, 400)}`;
+    return { system, user, ...meta };
+  }
+  if (id === "wordCore") {
+    const system = [
+      '\u4F60\u662F\u8BCD\u5178\u7F16\u8F91\u3002\u53EA\u8F93\u51FA JSON\uFF1A{"pos":"n","core":"\u4E2D\u6587\u8BCD\u5178\u4E49"}\uFF0C\u4E0D\u8981\u89E3\u91CA\u3001\u4E0D\u8981\u4EE3\u7801\u5757\u3002',
+      "core \u56FA\u5B9A 1\u20132 \u4E2A\u4E49\u9879\uFF0C\u6309\u5E38\u7528\u5EA6\u6392\u5E8F\uFF0C\u7528\u300C\uFF1B\u300D\u5206\u9694\uFF0C\u6BCF\u6761 2\u20135 \u4E2A\u6C49\u5B57\uFF0C\u53EA\u5199\u4E2D\u6587\u3002",
+      '\u793A\u4F8B\uFF1Afederation \u2192 {"pos":"n","core":"\u8054\u90A6\uFF1B\u8054\u5408\u4F1A"}\uFF1Bpower \u2192 {"pos":"n","core":"\u529B\u91CF\uFF1B\u6743\u529B"}\uFF1Baddress \u2192 {"pos":"v","core":"\u89E3\u51B3\uFF1B\u5904\u7406"}\u3002'
+    ].join("\n");
+    const user = `\u8BCD\uFF1A${ctx.word}`;
     return { system, user, ...meta };
   }
   if (id === "outline") {
@@ -724,7 +746,26 @@ var isHeadingText = (text) => {
 var PARA_SELECTOR = ".elc-para-text, .elc-sn-text, .elc-para-zh";
 var vocabRow = (entry) => {
   const cell = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/\n+/g, " ").trim();
-  return `| ${cell(entry.word)} | ${cell(entry.phonetic)} | ${cell(entry.pos)} | ${cell(entry.meaning)} | ${cell(entry.note)} | ${entry.category === "collocation" ? "collocation" : "word"} |`;
+  return `| ${cell(entry.word)} | ${cell(entry.phonetic)} | ${cell(entry.pos)} | ${cell(entry.meaning)} | ${cell(entry.core)} | ${cell(entry.note)} | ${entry.category === "collocation" ? "collocation" : "word"} |`;
+};
+var upgradeVocabTable = (lines) => {
+  const hi = lines.findIndex((l) => l.trim().startsWith("|") && /\bword\b/.test(l));
+  if (hi < 0) return lines;
+  const head = lines[hi].split("|").slice(1, -1).map((x) => x.trim());
+  if (head.includes("core")) return lines;
+  const at = head.indexOf("note") >= 0 ? head.indexOf("note") : head.length;
+  head.splice(at, 0, "core");
+  lines[hi] = `| ${head.join(" | ")} |`;
+  if (lines[hi + 1] && /---/.test(lines[hi + 1])) lines[hi + 1] = `| ${head.map(() => "---").join(" | ")} |`;
+  for (let i = hi + 2; i < lines.length; i++) {
+    if (!lines[i].trim().startsWith("|")) continue;
+    const cells = lines[i].split("|").slice(1, -1);
+    if (cells.length === head.length - 1) {
+      cells.splice(at, 0, " ");
+      lines[i] = `| ${cells.map((x) => x.trim()).join(" | ")} |`;
+    }
+  }
+  return lines;
 };
 var shortGloss = (s) => {
   if (!s) return "";
@@ -925,8 +966,10 @@ var WordModal = class extends import_obsidian.Modal {
     contentEl.addClass("elc-modal");
     contentEl.createEl("div", { cls: "elc-modal-word", text: this.entry.word });
     if (this.entry.phonetic) contentEl.createEl("div", { cls: "elc-modal-ipa", text: this.entry.phonetic });
-    const meta = [this.entry.pos, this.entry.meaning].filter(Boolean).join(" \xB7 ");
+    const core = this.entry.core || (this.entry.meaning || "");
+    const meta = [this.entry.pos, core].filter(Boolean).join(" \xB7 ");
     if (meta) contentEl.createEl("div", { cls: "elc-modal-mean", text: meta });
+    if (this.entry.core && this.entry.meaning) contentEl.createEl("div", { cls: "elc-modal-ctx", text: `\u6587\u4E2D\uFF1A${this.entry.meaning}` });
     if (this.entry.note) contentEl.createEl("div", { cls: "elc-modal-note", text: this.entry.note });
     const row = contentEl.createEl("div", { cls: "elc-modal-row" });
     const sounds = row.createEl("div", { cls: "elc-sounds" });
@@ -1009,6 +1052,7 @@ var AddVocabModal = class extends import_obsidian.Modal {
         phonetic: editEntry ? editEntry.phonetic || "" : "",
         pos: editEntry ? editEntry.pos || "" : "",
         meaning: editEntry ? editEntry.meaning || "" : "",
+        core: editEntry ? editEntry.core || "" : "",
         note: editEntry ? editEntry.note || "" : "",
         category: editEntry ? editEntry.category || "word" : /\s/.test(this.word.trim()) ? "collocation" : "word"
       };
@@ -1017,6 +1061,7 @@ var AddVocabModal = class extends import_obsidian.Modal {
       let ipaInput = null;
       let posInput = null;
       let meanInput = null;
+      let coreInput = null;
       let noteInput = null;
       this._phoneticTried = this._phoneticTried || /* @__PURE__ */ new Set();
       const autoFetchPhonetic = async () => {
@@ -1057,9 +1102,13 @@ var AddVocabModal = class extends import_obsidian.Modal {
         posInput = t.inputEl;
         t.setValue(state.pos).setPlaceholder("n. / v. / adj.").onChange((v) => state.pos = v.trim());
       });
-      new import_obsidian.Setting(contentEl).setName("\u91CA\u4E49").setDesc("\u77ED\u8BED\u7EA7\uFF0C\u226412 \u5B57\uFF0C\u957F\u89E3\u91CA\u5199\u8FDB\u6CE8\u91CA").addText((t) => {
+      new import_obsidian.Setting(contentEl).setName("\u8BCD\u5178\u4E49").setDesc("\u8131\u79BB\u4E0A\u4E0B\u6587\u4E5F\u6210\u7ACB\u7684\u610F\u601D\uFF0C\u591A\u4E2A\u7528\u300C\uFF1B\u300D\u5206\u5F00\uFF0C\u226410 \u5B57").addText((t) => {
+        coreInput = t.inputEl;
+        t.setValue(state.core).setPlaceholder("\u8054\u90A6\uFF1B\u8054\u5408\u4F1A").onChange((v) => state.core = v.trim());
+      });
+      new import_obsidian.Setting(contentEl).setName("\u6587\u4E2D\u91CA\u4E49").setDesc("\u53EA\u5728\u672C\u6587\u8BED\u5883\u4E0B\u6210\u7ACB\u7684\u5177\u4F53\u6240\u6307\uFF0C\u226412 \u5B57\uFF1B\u4E0E\u8BCD\u5178\u4E49\u76F8\u540C\u53EF\u7559\u7A7A").addText((t) => {
         meanInput = t.inputEl;
-        t.setValue(state.meaning).setPlaceholder("\u9488\u7078").onChange((v) => state.meaning = v.trim());
+        t.setValue(state.meaning).setPlaceholder("\u56FD\u9645\u4F53\u80B2\u8054\u5408\u4F1A").onChange((v) => state.meaning = v.trim());
       });
       new import_obsidian.Setting(contentEl).setName("\u6CE8\u91CA").addTextArea((t) => {
         noteInput = t.inputEl;
@@ -1082,6 +1131,10 @@ var AddVocabModal = class extends import_obsidian.Modal {
               state.pos = got.pos;
               if (posInput) posInput.value = got.pos;
             }
+            if (got.core) {
+              state.core = got.core;
+              if (coreInput) coreInput.value = got.core;
+            }
             if (got.meaning) {
               state.meaning = got.meaning;
               if (meanInput) meanInput.value = got.meaning;
@@ -1090,8 +1143,8 @@ var AddVocabModal = class extends import_obsidian.Modal {
               state.note = got.note;
               if (noteInput) noteInput.value = got.note;
             }
-            if (!got.meaning) txt(status, "AI \u6CA1\u7ED9\u51FA\u91CA\u4E49\uFF0C\u53EF\u624B\u586B\u6216\u6362\u4E2A\u4E0A\u4E0B\u6587\u518D\u8BD5");
-            else txt(status, `\u5DF2\u586B\u5165\uFF1A${got.meaning}${got.note ? " \xB7 " + got.note : ""}`);
+            if (!got.meaning && !got.core) txt(status, "AI \u6CA1\u7ED9\u51FA\u91CA\u4E49\uFF0C\u53EF\u624B\u586B\u6216\u6362\u4E2A\u4E0A\u4E0B\u6587\u518D\u8BD5");
+            else txt(status, `\u5DF2\u586B\u5165\uFF1A${[got.core, got.meaning && `\u6587\u4E2D ${got.meaning}`].filter(Boolean).join(" \xB7 ")}${got.note ? " \xB7 " + got.note : ""}`);
           } catch (e) {
             txt(status, `AI \u5931\u8D25\uFF1A${e.message || e}`);
           } finally {
@@ -1105,7 +1158,8 @@ var AddVocabModal = class extends import_obsidian.Modal {
       const save = actions.createEl("button", { cls: "elc-btn is-on", text: "\u4FDD\u5B58" });
       save.onclick = async () => {
         if (!state.word) return new import_obsidian.Notice("\u5148\u586B\u8BCD\u6216\u8BCD\u7EC4");
-        if (!state.meaning) return new import_obsidian.Notice("\u5148\u586B\u91CA\u4E49");
+        if (!state.meaning && !state.core) return new import_obsidian.Notice("\u5148\u586B\u8BCD\u5178\u4E49\u6216\u6587\u4E2D\u91CA\u4E49");
+        if (!state.meaning) state.meaning = state.core;
         dis(save, true);
         txt(save, "\u4FDD\u5B58\u4E2D\u2026");
         try {
@@ -2260,11 +2314,11 @@ ${block}
     let next;
     if (re.test(text)) {
       const block = text.match(re)[0];
-      const lines = block.split("\n");
+      const lines = upgradeVocabTable(block.split("\n"));
       lines.splice(lines.length - 1, 0, row);
       next = text.replace(re, lines.join("\n"));
     } else {
-      const head = "| word | phonetic | pos | meaning | note | category |\n| --- | --- | --- | --- | --- | --- |";
+      const head = "| word | phonetic | pos | meaning | core | note | category |\n| --- | --- | --- | --- | --- | --- | --- |";
       next = `${text.trimEnd()}
 
 <!-- elc:vocab -->
@@ -2287,7 +2341,7 @@ ${row}
       return;
     }
     const block = text.match(re)[0];
-    const lines = block.split("\n");
+    const lines = upgradeVocabTable(block.split("\n"));
     const target = String(oldWord || entry.word || "").trim().toLowerCase();
     let done = false;
     for (let i = 0; i < lines.length; i++) {
@@ -2387,7 +2441,31 @@ ${block}
     );
     return String(out || "").trim();
   }
+  async aiFillWordCore(word) {
+    const { system: sys, user, temperature } = buildPrompt("wordCore", { word });
+    const content = await this.aiChat(
+      [
+        { role: "system", content: sys },
+        { role: "user", content: user }
+      ],
+      temperature
+    );
+    const raw = String(content).trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error("\u6A21\u578B\u6CA1\u8FD4\u56DE\u5408\u6CD5 JSON");
+    const data = JSON.parse(m[0]);
+    const posMap = { noun: "n", verb: "v", adjective: "adj", adverb: "adv", adverbial: "adv", phrase: "phrase", phr: "phrase" };
+    const cleanPos = String(data.pos || "").trim().toLowerCase().replace(/\.+$/, "").split(/[\/,|]/)[0].trim();
+    const core = String(data.core || "").split(/[；;]/).map((x) => String(x).replace(/[A-Za-z\s]/g, "").trim()).filter(Boolean).slice(0, 2).join("\uFF1B");
+    return { pos: posMap[cleanPos] || cleanPos, core: core.slice(0, 16) };
+  }
   async aiFillWord(word, context, title) {
+    let base = { pos: "", core: "" };
+    try {
+      base = await this.aiFillWordCore(word);
+    } catch (e) {
+      console.warn("[elc] \u8BCD\u5178\u4E49\u5931\u8D25", e);
+    }
     const { system: sys, user, temperature } = buildPrompt("fillWord", { word, title, context });
     const content = await this.aiChat(
       [
@@ -2404,8 +2482,9 @@ ${block}
     const cleanPos = String(data.pos || "").trim().toLowerCase().replace(/\.+$/, "").split(/[\/,|]/)[0].trim();
     const clip = (s, n) => String(s || "").trim().slice(0, n);
     return {
-      pos: posMap[cleanPos] || cleanPos,
-      meaning: clip(data.meaning, 12),
+      pos: posMap[cleanPos] || cleanPos || base.pos,
+      core: base.core,
+      meaning: clip(data.meaning, 12) || base.core.slice(0, 12),
       note: clip(data.note, 50)
     };
   }
@@ -2760,6 +2839,7 @@ ${block}
       phonetic: "",
       pos: v.pos || "",
       meaning: String(v.meaning || "").trim(),
+      core: String(v.core || "").trim(),
       note: String(v.note || "").trim(),
       category: v.category === "collocation" ? "collocation" : "word"
     }));
