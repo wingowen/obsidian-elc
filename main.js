@@ -3434,6 +3434,7 @@ var ElcView = class extends import_obsidian.ItemView {
     this._scrollKeep = { body: b ? b.scrollTop : 0, root: root.scrollTop || 0 };
   }
   async render() {
+    document.querySelectorAll(".elc-notes-float").forEach((el) => el.remove());
     const root = this.root;
     if (!root) return;
     const keepTop = this._scrollKeep;
@@ -3702,9 +3703,6 @@ var ElcView = class extends import_obsidian.ItemView {
   async renderDetail(body) {
     const it = this.current;
     if (!it) return this.go("home");
-    const wrap = body.createEl("div", { cls: "elc-detail-wrap" });
-    const mainCol = wrap.createEl("div", { cls: "elc-detail-main" });
-    body = mainCol;
     const bar = body.createEl("div", { cls: "elc-detail-bar" });
     const back = bar.createEl("button", { cls: "elc-icon-btn", text: "\u2039" });
     back.onclick = () => this.go(this.kind === "listening" ? "listening" : "reading");
@@ -3851,21 +3849,46 @@ var ElcView = class extends import_obsidian.ItemView {
       }
     }
     await this.renderLearnBlock(body, it);
-    this.renderNotesAside(wrap, it);
+    this.renderNotesFloat(body, it);
   }
-  renderNotesAside(wrap, it) {
-    const aside = wrap.createEl("aside", { cls: "elc-notes-aside" });
-    const head = aside.createEl("div", { cls: "elc-notes-head" });
-    head.createEl("b", { text: "\u6211\u7684\u7B14\u8BB0" });
-    const state = head.createEl("span", { cls: "elc-notes-state", text: it.notes ? "\u5DF2\u4FDD\u5B58" : "" });
-    aside.createEl("div", {
+  renderNotesFloat(host, it) {
+    document.querySelectorAll(".elc-notes-float").forEach((el) => el.remove());
+    const panel = document.body.createEl("div", { cls: "elc-notes-float" });
+    panel.style.position = "fixed";
+    panel.style.zIndex = "999999";
+    panel.style.right = "20px";
+    panel.style.bottom = "20px";
+    if (this.plugin.settings.notesCollapsed) panel.addClass("is-collapsed");
+    const head = panel.createEl("div", { cls: "elc-notes-head" });
+    const label = head.createEl("div", { cls: "elc-notes-label" });
+    label.createEl("b", { text: "\u6211\u7684\u7B14\u8BB0" });
+    const state = label.createEl("span", { cls: "elc-notes-state", text: it.notes ? "\u5DF2\u4FDD\u5B58" : "" });
+    const fold = head.createEl("button", { cls: "elc-notes-fold", text: "\u25BE" });
+    fold.title = "\u6298\u53E0 / \u5C55\u5F00";
+    const box = panel.createEl("div", { cls: "elc-notes-body" });
+    box.createEl("div", {
       cls: "elc-notes-hint",
-      text: "\u53EA\u5B58\u5728\u672C\u7BC7 Markdown \u91CC\uFF0C\u4E0D\u4F1A\u53D1\u7ED9\u6A21\u578B\uFF1B\u601D\u8003\u3001\u9519\u56E0\u3001\u60F3\u67E5\u7684\u70B9\u90FD\u53EF\u4EE5\u8BB0\u3002"
+      text: "\u53EA\u5B58\u672C\u7BC7 Markdown\uFF0C\u4E0D\u53D1\u7ED9\u6A21\u578B"
     });
-    const ta = aside.createEl("textarea", { cls: "elc-notes-input" });
+    const ta = box.createEl("textarea", { cls: "elc-notes-input" });
     ta.placeholder = "\u968F\u624B\u8BB0\u2026";
     ta.value = it.notes || "";
-    ta.rows = 14;
+    ta.rows = 12;
+    const setFold = async (collapsed) => {
+      panel.toggleClass("is-collapsed", collapsed);
+      txt(fold, collapsed ? "\u25B4" : "\u25BE");
+      this.plugin.settings.notesCollapsed = collapsed;
+      await this.plugin.saveSettings();
+    };
+    txt(fold, this.plugin.settings.notesCollapsed ? "\u25B4" : "\u25BE");
+    fold.onclick = (e) => {
+      e.stopPropagation();
+      setFold(!panel.hasClass("is-collapsed"));
+    };
+    head.onclick = (e) => {
+      if (e.target.closest?.("button")) return;
+      if (panel.hasClass("is-collapsed")) setFold(false);
+    };
     let timer = null;
     let saving = false;
     let dirty = false;
