@@ -809,3 +809,21 @@
   font-family: var(--font-monospace); font-size: 11.5px; line-height: 1.65;
   white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; color: var(--text-normal);
 }
+
+/* 详情页左右分栏：左正文，右笔记 */
+.elc-detail-wrap { display: flex; gap: 24px; align-items: flex-start; }
+.elc-detail-main { flex: 1 1 auto; min-width: 0; }
+.elc-notes-aside {
+  flex: 0 0 280px; width: 280px; position: sticky; top: 0;
+  border: 1px solid var(--background-modifier-border); border-radius: 10px;
+  padding: 12px; background: var(--background-secondary);
+}
+.elc-notes-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.elc-notes-state { font-size: 11px; color: var(--text-faint); }
+.elc-notes-hint { font-size: 11px; color: var(--text-muted); line-height: 1.5; margin: 4px 0 8px; }
+.elc-notes-input { width: 100%; min-height: 240px; max-height: 62vh; resize: vertical; border-radius: 8px; font-size: 13px; line-height: 1.7; }
+@media (max-width: 900px) {
+  .elc-detail-wrap { display: block; }
+  .elc-notes-aside { position: static; width: auto; flex: none; margin-top: 24px; }
+  .elc-notes-input { min-height: 180px; }
+}

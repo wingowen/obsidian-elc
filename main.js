@@ -163,7 +163,28 @@ function toMarkdown(material, { type = "reading", audioFile = "" } = {}) {
       ""
     );
   }
+  const notes = String(a.notes ?? "").trim();
+  if (notes) {
+    parts.push("<!-- elc:notes -->", notes, "<!-- /elc:notes -->", "");
+  }
   return parts.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+function setNotesBlock(markdown, text) {
+  const body = String(text ?? "").replace(/\r\n/g, "\n").trim();
+  const re = /<!-- elc:notes -->\n?[\s\S]*?<!-- \/elc:notes -->\n?/;
+  if (re.test(markdown)) {
+    return body ? markdown.replace(re, `<!-- elc:notes -->
+${body}
+<!-- /elc:notes -->
+`) : markdown.replace(re, "");
+  }
+  if (!body) return markdown;
+  return `${markdown.replace(/\s*$/, "")}
+
+<!-- elc:notes -->
+${body}
+<!-- /elc:notes -->
+`;
 }
 function parseFrontmatter(text) {
   const m = /^---\n([\s\S]*?)\n---/.exec(text);
@@ -179,7 +200,7 @@ function parseFrontmatter(text) {
   return { data, body: text.slice(m[0].length) };
 }
 var blockSrc = (name, flags = "") => new RegExp(`<!-- elc:${name} -->\\n([\\s\\S]*?)\\n<!-- /elc:${name} -->`, flags);
-var BLOCK_NAMES = ["sn", "vocab", "quiz", "cards", "exam", "audio", "align", "fav"];
+var BLOCK_NAMES = ["sn", "vocab", "quiz", "cards", "exam", "audio", "align", "fav", "notes"];
 function stripBlocks(src) {
   let out = src;
   for (const name of BLOCK_NAMES) out = out.replace(blockSrc(name, "g"), "");
@@ -291,7 +312,9 @@ function parseMarkdown(text) {
       });
     }
   }
+  const notes = (blockSrc("notes").exec(body)?.[1] || "").trim();
   return {
+    notes,
     type,
     id: fm.id || "",
     title: fm.title || "",
@@ -2096,6 +2119,14 @@ ${block}
     await this.app.vault.adapter.write(item.path, text);
     this.library.loadedAt = 0;
   }
+  async saveNotes(item, text) {
+    const body = String(text ?? "").replace(/\r\n/g, "\n");
+    item.notes = body.trim();
+    const md = await this.app.vault.adapter.read(item.path);
+    const next = setNotesBlock(md, body);
+    if (next !== md) await this.app.vault.adapter.write(item.path, next);
+    this.library.loadedAt = 0;
+  }
   async aiQuiz(item, n = 8) {
     const full = item.paragraphs.map((p) => `[\xB6${p.id}] ${p.text}`).join("\n\n");
     let body = full;
@@ -3671,6 +3702,9 @@ var ElcView = class extends import_obsidian.ItemView {
   async renderDetail(body) {
     const it = this.current;
     if (!it) return this.go("home");
+    const wrap = body.createEl("div", { cls: "elc-detail-wrap" });
+    const mainCol = wrap.createEl("div", { cls: "elc-detail-main" });
+    body = mainCol;
     const bar = body.createEl("div", { cls: "elc-detail-bar" });
     const back = bar.createEl("button", { cls: "elc-icon-btn", text: "\u2039" });
     back.onclick = () => this.go(this.kind === "listening" ? "listening" : "reading");
@@ -3817,6 +3851,50 @@ var ElcView = class extends import_obsidian.ItemView {
       }
     }
     await this.renderLearnBlock(body, it);
+    this.renderNotesAside(wrap, it);
+  }
+  renderNotesAside(wrap, it) {
+    const aside = wrap.createEl("aside", { cls: "elc-notes-aside" });
+    const head = aside.createEl("div", { cls: "elc-notes-head" });
+    head.createEl("b", { text: "\u6211\u7684\u7B14\u8BB0" });
+    const state = head.createEl("span", { cls: "elc-notes-state", text: it.notes ? "\u5DF2\u4FDD\u5B58" : "" });
+    aside.createEl("div", {
+      cls: "elc-notes-hint",
+      text: "\u53EA\u5B58\u5728\u672C\u7BC7 Markdown \u91CC\uFF0C\u4E0D\u4F1A\u53D1\u7ED9\u6A21\u578B\uFF1B\u601D\u8003\u3001\u9519\u56E0\u3001\u60F3\u67E5\u7684\u70B9\u90FD\u53EF\u4EE5\u8BB0\u3002"
+    });
+    const ta = aside.createEl("textarea", { cls: "elc-notes-input" });
+    ta.placeholder = "\u968F\u624B\u8BB0\u2026";
+    ta.value = it.notes || "";
+    ta.rows = 14;
+    let timer = null;
+    let saving = false;
+    let dirty = false;
+    const flush = async () => {
+      if (saving) return;
+      saving = true;
+      dirty = false;
+      txt(state, "\u4FDD\u5B58\u4E2D\u2026");
+      try {
+        await this.plugin.saveNotes(it, ta.value);
+        txt(state, "\u5DF2\u4FDD\u5B58");
+      } catch (e) {
+        txt(state, "\u4FDD\u5B58\u5931\u8D25");
+      } finally {
+        saving = false;
+        if (dirty) flush();
+      }
+    };
+    const queue = () => {
+      dirty = true;
+      txt(state, "\u672A\u4FDD\u5B58");
+      clearTimeout(timer);
+      timer = setTimeout(flush, 700);
+    };
+    ta.addEventListener("input", queue);
+    ta.addEventListener("blur", () => {
+      clearTimeout(timer);
+      if (dirty) flush();
+    });
   }
   async renderLearnBlock(body, it) {
     const rec = await this.plugin.progressOf(it);
