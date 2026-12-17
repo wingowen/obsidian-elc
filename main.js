@@ -343,6 +343,234 @@ function parseFavorites(text) {
   }));
 }
 
+// src/prompts.js
+var PROMPT_CATALOG = [
+  {
+    id: "card",
+    title: "\u77E5\u8BC6\u5361\u7247\u89E3\u91CA",
+    where: "\u5212\u8BCD \u2192 \u77E5\u8BC6\u5361\u7247 \u2192 AI \u751F\u6210\u89E3\u91CA",
+    temp: 0.3,
+    cfg: "main",
+    sample: {
+      phrase: "limits to human sporting performance",
+      question: "\u4E3A\u4EC0\u4E48 limit \u8981\u52A0 s\uFF1F\u4E3A\u4EC0\u4E48\u662F limits to\uFF0C\u800C\u4E0D\u662F limits of\uFF1F",
+      context: "Limits to human sporting performance are not yet in sight"
+    }
+  },
+  {
+    id: "quiz",
+    title: "\u751F\u6210\u8BB0\u5FC6\u9898",
+    where: "\u6587\u7AE0\u9875 \u2192 \u751F\u6210\u8BB0\u5FC6\u9898\uFF088 \u9898\uFF09",
+    temp: 0.4,
+    cfg: "script",
+    sample: {
+      title: "How much higher? How much faster?",
+      body: "[\xB61] Limits to human sporting performance are not yet in sight\n\n[\xB62] Since the early years of the twentieth century\u2026",
+      words: "performance (n.): \u8868\u73B0\ngenetics (n.): \u9057\u4F20\u5B66\nplyometrics (n.): \u7206\u53D1\u529B\u8BAD\u7EC3",
+      n: 8
+    }
+  },
+  {
+    id: "fillWord",
+    title: "\u5355\u8BCD\u81EA\u52A8\u586B\u5199",
+    where: "\u6DFB\u52A0\u8BCD\u6761\u65F6\u8865\u8BCD\u6027\u3001\u91CA\u4E49\u3001\u642D\u914D",
+    temp: 0.2,
+    cfg: "main",
+    sample: {
+      word: "plyometrics",
+      title: "How much higher? How much faster?",
+      context: "These methods include strength training \u2026 as well as plyometrics, a technique pioneered in the former Soviet Union."
+    }
+  },
+  {
+    id: "outline",
+    title: "\u9605\u8BFB\u9AA8\u67B6",
+    where: "\u5BFC\u5165\u6750\u6599 / \u66F4\u65B0\u8BD1\u6587 \u2192 \u751F\u6210\u5168\u6587\u9AA8\u67B6\u4E0E\u672F\u8BED\u8868",
+    temp: 0.2,
+    cfg: "main",
+    sample: {
+      title: "How much higher? How much faster?",
+      numbered: "[1] Limits to human sporting performance are not yet in sight\n[2] Since the early years of the twentieth century\u2026",
+      ids: [1, 2]
+    }
+  },
+  {
+    id: "translate",
+    title: "\u9010\u6BB5\u7FFB\u8BD1",
+    where: "\u5BFC\u5165\u6750\u6599 / \u66F4\u65B0\u8BD1\u6587 \u2192 \u6BCF\u6BB5\u5355\u72EC\u7FFB\u8BD1",
+    temp: 0.2,
+    cfg: "main",
+    sample: {
+      title: "How much higher? How much faster?",
+      skeleton: "1. \u4EBA\u7C7B\u8FD0\u52A8\u6781\u9650\u5C1A\u672A\u53EF\u89C1\n2. \u767E\u5E74\u95F4\u5404\u9879\u6210\u7EE9\u7A33\u6B65\u63D0\u5347",
+      glossary: "micro-enterprise \u2192 \u5FAE\u578B\u4F01\u4E1A\ncredit \u2192 \u4FE1\u8D37",
+      prevText: "\u2026almost thirty percent faster.",
+      text: "No one theory can explain improvements in performance, but the most important factor has been genetics.",
+      heading: false
+    }
+  },
+  {
+    id: "extract",
+    title: "AI \u6311\u8BCD",
+    where: "\u6587\u7AE0\u9875 \u2192 AI \u6311\u8BCD\uFF08\u9010\u6BB5\u8C03\u7528\uFF09",
+    temp: 0.2,
+    cfg: "main",
+    sample: {
+      text: "No one theory can explain improvements in performance, but the most important factor has been genetics.",
+      zh: "\u6CA1\u6709\u4E00\u79CD\u7406\u8BBA\u80FD\u89E3\u91CA\u6210\u7EE9\u7684\u63D0\u5347\uFF0C\u4F46\u6700\u91CD\u8981\u7684\u56E0\u7D20\u662F\u9057\u4F20\u3002",
+      taken: ["performance", "athlete"],
+      perPara: 3
+    }
+  },
+  {
+    id: "script",
+    title: "\u6717\u8BFB\u7A3F\u751F\u6210",
+    where: "\u9996\u9875 \u2192 \u64AD\u653E\u8BCD\u6761 / \u7F16\u8F91\u6717\u8BFB\u7A3F \u2192 \u751F\u6210\u6717\u8BFB\u7A3F",
+    temp: 0.3,
+    cfg: "script",
+    sample: {
+      batch: [
+        { w: "plyometrics", pos: "n.", meaning: "\u7206\u53D1\u529B\u8BAD\u7EC3", note: "\u4E00\u79CD\u63D0\u5347\u7206\u53D1\u529B\u7684\u8BAD\u7EC3\u65B9\u6CD5" },
+        { w: "endurance", pos: "n.", meaning: "\u8010\u529B", note: "\u5E38\u89C1\u642D\u914D endurance events" }
+      ]
+    }
+  },
+  {
+    id: "title",
+    title: "\u6750\u6599\u6807\u9898\u751F\u6210",
+    where: "\u5BFC\u5165\u6750\u6599\u65F6\u81EA\u52A8\u8D77\u6807\u9898",
+    temp: 0.3,
+    cfg: "script",
+    sample: {
+      sample: "No one theory can explain improvements in performance, but the most important factor has been genetics."
+    }
+  }
+];
+function buildPrompt(id, ctx = {}) {
+  if (id === "card") {
+    const system = [
+      "\u4F60\u662F\u82F1\u8BED\u7528\u6CD5\u6559\u7EC3\uFF0C\u9762\u5411\u96C5\u601D 6.5\u20137 \u5206\u7684\u5B66\u4E60\u8005\u3002\u5B66\u751F\u7ED9\u51FA\u4E00\u4E2A\u8BCD\u7EC4\u548C\u4E00\u4E2A\u5177\u4F53\u7591\u95EE\uFF0C\u7528\u4E2D\u6587\u89E3\u91CA\u3002",
+      "\u5FC5\u987B\u76F4\u63A5\u56DE\u7B54\u7591\u95EE\uFF0C\u4E0D\u8981\u6CDB\u6CDB\u4ECB\u7ECD\u8FD9\u4E2A\u8BCD\u3002\u8F93\u51FA Markdown\uFF0C\u56FA\u5B9A\u56DB\u6BB5\uFF1A",
+      "**\u7ED3\u8BBA**\uFF1A\u4E00\u53E5\u8BDD\u8BF4\u6E05\u7528\u6CD5\u5BF9\u4E0D\u5BF9\u3001\u5173\u952E\u89C4\u5219\u662F\u4EC0\u4E48\u3002",
+      "**\u62C6\u89E3**\uFF1A\u9010\u8BCD\u8BF4\u660E\u8BCD\u6027\u3001\u53EF\u6570\u6027\u3001\u4ECB\u8BCD\u4E49\u9879\u6216\u56FA\u5B9A\u642D\u914D\uFF1B\u6D89\u53CA\u5355\u590D\u6570\u3001\u51A0\u8BCD\u3001\u4ECB\u8BCD\u65F6\u5FC5\u987B\u70B9\u660E\u3002",
+      "**\u4E3A\u4EC0\u4E48**\uFF1A\u7ED9\u51FA\u8BED\u6CD5\u6216\u8BED\u4E49\u7406\u636E\uFF0C\u800C\u4E0D\u662F\u53EA\u62A5\u7B54\u6848\u3002",
+      "**\u4F8B\u53E5**\uFF1A2 \u6761\u96C5\u601D\u573A\u666F\u4F8B\u53E5\uFF08\u82F1\u6587 + \u4E2D\u6587\uFF09\uFF0C\u5176\u4E2D\u81F3\u5C11 1 \u6761\u8D34\u8FD1\u5B66\u672F\u5199\u4F5C\u3002",
+      "**\u6613\u9519**\uFF1A1\u20132 \u6761\u5BF9\u6BD4\uFF08\u9519\u8BEF\u5199\u6CD5 \u2192 \u6B63\u786E\u5199\u6CD5\uFF0C\u6216 limits to / limits on \u8FD9\u7C7B\u8FD1\u4E49\u642D\u914D\u5DEE\u522B\uFF09\u3002",
+      "\u603B\u957F 250\u2013400 \u5B57\uFF0C\u4E0D\u8981\u5BA2\u5957\u8BDD\u3002"
+    ].join("\n");
+    const user = [
+      `\u8BCD\u7EC4\uFF1A${ctx.phrase}`,
+      ctx.question ? `\u6211\u7684\u7591\u95EE\uFF1A${ctx.question}` : "\u6211\u7684\u7591\u95EE\uFF1A\u8FD9\u4E2A\u8BCD\u7EC4\u8BE5\u600E\u4E48\u7528\uFF1F\u4E3A\u4EC0\u4E48\u662F\u8FD9\u4E2A\u5F62\u5F0F\uFF1F",
+      ctx.context ? `\u539F\u6587\u4E0A\u4E0B\u6587\uFF1A${String(ctx.context).slice(0, 500)}` : ""
+    ].filter(Boolean).join("\n\n");
+    return { system, user };
+  }
+  if (id === "quiz") {
+    const system = [
+      "\u4F60\u5728\u7ED9\u96C5\u601D\u5B66\u4E60\u6750\u6599\u51FA\u590D\u4E60\u9898\u3002\u53EA\u8F93\u51FA JSON \u6570\u7EC4\uFF0C\u4E0D\u8981 Markdown \u4EE3\u7801\u5757\u3001\u4E0D\u8981\u89E3\u91CA\u3002",
+      '\u5355\u9009\u9898\uFF1A{"type":"mc","question":"\u9898\u5E72","options":["\u9009\u98791","\u9009\u98792","\u9009\u98793","\u9009\u98794"],"answer":"A","quote":"\u539F\u6587\u4F9D\u636E\u539F\u53E5","analysis":"\u4E00\u53E5\u89E3\u6790"}',
+      '\u5224\u65AD\u9898\uFF1A{"type":"tf","question":"\u5224\u65AD\u9898\u5E72","options":["T","F"],"answer":"T","quote":"\u539F\u6587\u4F9D\u636E\u539F\u53E5","analysis":"\u4E00\u53E5\u89E3\u6790"}',
+      '\u786C\u6027\u8981\u6C42\uFF1Amc \u6070\u597D 4 \u4E2A\u9009\u9879\u4E14\u53EA\u6709\u4E00\u4E2A\u6B63\u786E\uFF1Btf \u7684 options \u5FC5\u987B\u662F ["T","F"]\uFF0Canswer \u53EA\u80FD\u662F T \u6216 F\uFF1B',
+      "answer \u5B57\u6BCD\u8981\u5206\u6563\uFF08A/B/C/D \u8F6E\u6D41\u7528\uFF09\uFF1Bquote \u5FC5\u987B\u9010\u5B57\u53D6\u81EA\u539F\u6587\uFF1B\u4E0D\u8981\u51FA\u4E0E\u6587\u7AE0\u65E0\u5173\u7684\u5E38\u8BC6\u9898\u3002",
+      "\u9898\u5E72\u4E0E\u9009\u9879\u8BED\u8A00\u7EDF\u4E00\uFF1B\u82F1\u6587\u6587\u7AE0\u9ED8\u8BA4\u82F1\u6587\u9898\u5E72\uFF0C\u4E5F\u53EF\u4E2D\u6587\u9898\u5E72 + \u82F1\u6587\u9009\u9879\uFF0C\u4F46\u4E00\u7BC7\u91CC\u4E0D\u8981\u6DF7\u3002"
+    ].join("\n");
+    const n = Number(ctx.n) || 8;
+    const user = `\u6587\u7AE0\uFF1A${ctx.title}
+
+\u6B63\u6587\uFF1A
+${ctx.body}
+
+\u672C\u7BC7\u8BCD\u6761\uFF08\u4F18\u5148\u56F4\u7ED5\u8FD9\u4E9B\u51FA\u9898\uFF0C\u8003\u8BCD\u4E49\u4E0E\u642D\u914D\uFF09\uFF1A
+${ctx.words || "\uFF08\u6682\u65E0\uFF09"}
+
+\u4E00\u5171\u51FA ${n} \u9898\uFF1Amc ${Math.ceil(n / 2)} \u9898\u3001tf ${Math.floor(n / 2)} \u9898\u3002`;
+    return { system, user };
+  }
+  if (id === "fillWord") {
+    const system = [
+      "\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\u3002\u4E25\u683C\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u6216\u4EE3\u7801\u5757\u3002",
+      '\u7ED3\u6784\uFF1A{"pos":"n./v./adj./adv./phrase","meaning":"\u8BE5\u8BCD\u5728\u6B64\u4E0A\u4E0B\u6587\u91CC\u7684\u4E2D\u6587\u77ED\u4E49\uFF0C\u226412\u5B57","note":"\u642D\u914D\u6216\u540C\u4E49\u66FF\u6362\uFF0C\u226450\u5B57"}',
+      "\u4E09\u4E2A\u5B57\u6BB5\u90FD\u8981\u7ED9\uFF1Bpos \u5FC5\u586B\uFF0C\u6309\u8BCD\u6027\u5199 n. v. adj. adv.\uFF0C\u591A\u8BCD\u7EC4\u5408\u5199 phrase\uFF1Bmeaning \u4E0D\u8981\u53E5\u5B50\u3001\u4E0D\u8981\u97F3\u6807\u3001\u4E0D\u8981\u7F29\u5199\u89E3\u91CA\u3002"
+    ].join("\n");
+    const user = `\u8BCD\uFF1A${ctx.word}
+\u6750\u6599\uFF1A${ctx.title || ""}
+\u4E0A\u4E0B\u6587\uFF1A${String(ctx.context || "").slice(0, 400)}`;
+    return { system, user };
+  }
+  if (id === "outline") {
+    const ids = ctx.ids || [];
+    const system = [
+      "\u4F60\u662F\u96C5\u601D\u9605\u8BFB\u6559\u7814\u52A9\u624B\u3002\u901A\u8BFB\u5168\u6587\uFF0C\u53EA\u8F93\u51FA JSON \u9AA8\u67B6\uFF0C\u4E0D\u8981\u7FFB\u8BD1\u3002",
+      '\u7ED3\u6784\uFF1A{"type":"\u5B9E\u9645\u6587\u4F53\uFF0C\u5982 \u8BF4\u660E\u6587/\u8C03\u7814\u62A5\u544A/\u65B0\u95FB\u62A5\u9053","paragraphs":[{"id":1,"role":"\u5F15\u8A00/\u80CC\u666F/\u8BBA\u70B9/\u4F8B\u8BC1/\u7ED3\u8BBA/\u6807\u9898","gist":"\u672C\u6BB5\u4E00\u53E5\u8BDD\u8981\u70B9\uFF08\u226425\u5B57\uFF09"}],"terms":[{"en":"\u82F1\u6587\u672F\u8BED","zh":"\u7EDF\u4E00\u4E2D\u6587\u8BD1\u6CD5"}]}',
+      `paragraphs \u5FC5\u987B\u8986\u76D6\u5168\u90E8 ${ids.length} \u4E2A id\uFF08${ids.join(", ")}\uFF09\uFF0C\u4E00\u4E2A\u4E0D\u591A\u4E00\u4E2A\u4E0D\u5C11\u3002`,
+      "terms \u7ED9 5\u201310 \u4E2A\u5168\u7BC7\u53CD\u590D\u51FA\u73B0\u7684\u4E13\u6709\u540D\u8BCD/\u6838\u5FC3\u672F\u8BED\uFF0C\u7528\u4E8E\u7EDF\u4E00\u8BD1\u6CD5\u3002"
+    ].join("\n");
+    const user = `\u6807\u9898\uFF1A${ctx.title}
+
+${ctx.numbered}`;
+    return { system, user };
+  }
+  if (id === "translate") {
+    const heading = Boolean(ctx.heading);
+    const system = [
+      '\u4F60\u662F\u96C5\u601D\u9605\u8BFB\u8BD1\u8005\u3002\u53EA\u5904\u7406\u7ED9\u5B9A\u8FD9\u4E00\u6BB5\uFF0C\u8F93\u51FA JSON\uFF1A{"theme":"\u672C\u6BB5\u4E2D\u6587\u5C0F\u6807\u9898\uFF08\u226412\u5B57\uFF09","zh":"\u672C\u6BB5\u5B8C\u6574\u4E2D\u6587\u7FFB\u8BD1"}',
+      "\u89C4\u5219\uFF1A\u4E0D\u5408\u5E76\u3001\u4E0D\u8DF3\u8FC7\u3001\u4E0D\u6269\u5199\u522B\u7684\u6BB5\u843D\uFF1B\u672F\u8BED\u6309\u672F\u8BED\u8868\uFF1B\u6570\u5B57\u3001\u4EBA\u540D\u3001\u673A\u6784\u540D\u7167\u5B9E\u3002",
+      heading ? "\u672C\u6BB5\u5224\u5B9A\u4E3A\u300C\u6807\u9898/\u6807\u7B7E\u300D\uFF0C\u53EA\u7ED9\u77ED\u8BD1\u540D\uFF0C\u7981\u6B62\u8865\u53E5\u5B50\u3002" : "\u5B8C\u6574\u7FFB\u8BD1\u672C\u6BB5\u6240\u6709\u53E5\u5B50\uFF0C\u4E00\u53E5\u4E0D\u6F0F\u3002"
+    ].join("\n");
+    const user = [
+      `\u6587\u7AE0\uFF1A${ctx.title || ""}`,
+      ctx.skeleton ? `\u5168\u6587\u9AA8\u67B6\uFF1A
+${ctx.skeleton}` : "",
+      `\u672F\u8BED\u8868\uFF1A
+${ctx.glossary}`,
+      ctx.prevText ? `\u4E0A\u4E00\u6BB5\u7ED3\u5C3E\uFF08\u4EC5\u4F9B\u8854\u63A5\uFF0C\u522B\u7FFB\u8BD1\uFF09\uFF1A\u2026${String(ctx.prevText).slice(-120)}` : "",
+      `\u672C\u6BB5\uFF08\u7B2C ${ctx.pid || 1} \u6BB5\uFF09\u539F\u6587\uFF1A
+${ctx.text}`
+    ].filter(Boolean).join("\n\n");
+    return { system, user };
+  }
+  if (id === "extract") {
+    const perPara = Number(ctx.perPara) || 0;
+    const system = [
+      `\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\u3002\u53EA\u4ECE\u672C\u6BB5\u6311 ${perPara ? `\u7EA6 ${perPara} \u4E2A` : "2\u20134 \u4E2A"}\u5BF9\u96C5\u601D\u6709\u7528\u7684\u8BCD\u6216\u642D\u914D\uFF0C\u8F93\u51FA JSON\uFF1A`,
+      '{"vocab":[{"word":"\u539F\u6587\u539F\u5F62","pos":"n./v./adj./phrase","meaning":"\u4E2D\u6587\u77ED\u91CA\u4E49\u226412\u5B57","note":"\u642D\u914D/\u540C\u4E49\u66FF\u6362\u226450\u5B57","category":"word \u6216 collocation"}]}',
+      "\u4E0D\u8981\u6574\u53E5\u89E3\u91CA\uFF1Bword \u5FC5\u987B\u5728\u539F\u6587\u9010\u5B57\u51FA\u73B0\uFF1B\u8DF3\u8FC7\u5DF2\u6709\u8BCD\u6761\u3002"
+    ].join("\n");
+    const user = [
+      `\u539F\u6587\uFF1A
+${ctx.text}`,
+      ctx.zh ? `\u8BD1\u6587\uFF1A
+${ctx.zh}` : "",
+      ctx.taken && ctx.taken.length ? `\u5DF2\u6709\uFF1A${ctx.taken.join(", ")}` : ""
+    ].filter(Boolean).join("\n\n");
+    return { system, user };
+  }
+  if (id === "script") {
+    const system = [
+      "\u4F60\u5728\u7ED9\u96C5\u601D\u8003\u751F\u505A\u300C\u8033\u6735\u542C\u7684\u8BCD\u6C47\u8BB2\u89E3\u300D\uFF0C\u8F93\u51FA\u4F1A\u88AB TTS \u76F4\u63A5\u6717\u8BFB\uFF0C\u6240\u4EE5\u5FC5\u987B\u662F\u80FD\u987A\u53E3\u8BFB\u51FA\u6765\u7684\u53E3\u8BED\uFF0C\u4E0D\u662F\u8BCD\u5178\u6761\u76EE\u3002",
+      '\u53EA\u8F93\u51FA JSON \u6570\u7EC4\uFF0C\u6BCF\u9879\uFF1A{"w":"\u539F\u8BCD","zh":"\u4E2D\u6587\u8BB2\u89E3","en":"\u82F1\u6587\u4F8B\u53E5","zh2":"\u4F8B\u53E5\u4E2D\u6587\u7FFB\u8BD1"}\u3002',
+      "zh \u56FA\u5B9A\u5199\u6210 2 \u5230 3 \u53E5\u300140 \u5230 70 \u5B57\uFF1A\u7B2C\u4E00\u53E5\u300C\u8FD9\u4E2A\u8BCD\u662F<\u4E2D\u6587\u8BCD\u6027>\uFF0C\u610F\u601D\u662F<\u6838\u5FC3\u4E49>\u300D\uFF1B\u7B2C\u4E8C\u53E5\u8BF4\u660E\u96C5\u601D\u91CC\u600E\u4E48\u7528\uFF0C\u6BD4\u5982\u5E38\u89C1\u642D\u914D\u3001\u540C\u4E49\u66FF\u6362\u6216\u4F7F\u7528\u573A\u666F\uFF1B\u7B2C\u4E09\u53E5\u53EF\u9009\uFF0C\u7ED9\u4E00\u53E5\u8BB0\u5FC6\u70B9\u3002",
+      "zh \u7981\u6B62\uFF1A\u4EE5\u300C\u5C31\u50CF\u300D\u300C\u4F8B\u5982\u539F\u6587\u300D\u300C\u5728\u6587\u4E2D\u6307\u300D\u5F00\u5934\uFF1B\u7167\u6284\u91CA\u4E49\u539F\u6587\uFF1B\u51FA\u73B0 adj\u3001adv\u3001n\u3001v\u3001vt\u3001vi \u7B49\u7F29\u5199\uFF08\u4E00\u5F8B\u5199\u5F62\u5BB9\u8BCD\u3001\u526F\u8BCD\u3001\u540D\u8BCD\u3001\u52A8\u8BCD\u3001\u53CA\u7269\u52A8\u8BCD\u3001\u4E0D\u53CA\u7269\u52A8\u8BCD\uFF09\uFF1B\u51FA\u73B0\u97F3\u6807\u3001\u62EC\u53F7\u3001\u659C\u6760\u3001CEFR\u3001AWL\uFF1B\u4E0D\u8981\u987F\u53F7\u5806\u53E0\u3002",
+      "en \u5199\u4E00\u4E2A 8 \u5230 14 \u8BCD\u7684\u81EA\u7136\u82F1\u6587\u4F8B\u53E5\uFF0C\u4E0D\u542B\u7F29\u5199\u3001\u97F3\u6807\u3001\u62EC\u53F7\u6216\u7279\u6B8A\u7B26\u53F7\u3002zh2 \u7528\u901A\u987A\u4E2D\u6587\u7FFB\u8BD1\u8FD9\u53E5\u4F8B\u53E5\u3002",
+      "\u4E0D\u8981\u7F16\u9020\u8BCD\u4E49\uFF1B\u62FF\u4E0D\u51C6\u5C31\u6309\u7ED9\u5B9A\u91CA\u4E49\u6539\u5199\u3002"
+    ].join("\n");
+    const user = JSON.stringify(
+      (ctx.batch || []).map((it) => ({ w: it.word || it.w, pos: it.pos || "", meaning: it.meaning || "", note: it.note || "" }))
+    );
+    return { system, user };
+  }
+  if (id === "title") {
+    const system = [
+      "\u4F60\u5728\u7ED9\u96C5\u601D\u5B66\u4E60\u6750\u6599\u8D77\u6807\u9898\u3002\u53EA\u8F93\u51FA\u6807\u9898\u672C\u8EAB\uFF0C\u4E0D\u52A0\u5F15\u53F7\u3001\u4E0D\u52A0\u89E3\u91CA\u3001\u4E0D\u52A0\u7F16\u53F7\u3002",
+      "\u89C4\u5219\uFF1A\u6B63\u6587\u4EE5\u4E2D\u6587\u4E3A\u4E3B\u65F6\uFF0C\u5FC5\u987B\u8F93\u51FA 8 \u5230 18 \u5B57\u7684\u4E2D\u6587\u6807\u9898\uFF0C\u4E25\u7981\u8F93\u51FA\u82F1\u6587\uFF1B\u6B63\u6587\u4EE5\u82F1\u6587\u4E3A\u4E3B\u65F6\uFF0C\u8F93\u51FA 4 \u5230 8 \u4E2A\u8BCD\u7684\u82F1\u6587\u6807\u9898\uFF0C\u5B9E\u8BCD\u9996\u5B57\u6BCD\u5927\u5199\u3002",
+      "\u793A\u4F8B\uFF1A\u4E2D\u6587\u6B63\u6587 \u2192 \u66FF\u4EE3\u7597\u6CD5\u8BFE\u7A0B\u5728\u6FB3\u6D32\u7684\u5174\u8D77\uFF1B\u82F1\u6587\u6B63\u6587 \u2192 Academic Counselling for Overseas Students\u3002",
+      "\u6807\u9898\u8981\u6982\u62EC\u4E3B\u9898\uFF0C\u4E0D\u8981\u51FA\u73B0 Q1\u3001Paragraph\u3001Section \u8FD9\u7C7B\u6807\u8BB0\u3002"
+    ].join("\n");
+    return { system, user: String(ctx.sample || "") };
+  }
+  throw new Error(`\u672A\u77E5\u63D0\u793A\u8BCD\uFF1A${id}`);
+}
+
 // src/main.js
 var VIEW_TYPE = "elc-center";
 var hasNode = () => {
@@ -1154,6 +1382,55 @@ var KnowledgeCardViewer = class extends import_obsidian.Modal {
     }
   }
 };
+var PromptCatalogModal = class extends import_obsidian.Modal {
+  onOpen() {
+    this.modalEl.addClass("elc-prompt-modal");
+    const el = this.contentEl;
+    el.addClass("elc-prompts");
+    this.titleEl.setText("AI \u63D0\u793A\u8BCD");
+    el.createEl("div", {
+      cls: "elc-prompts-hint",
+      text: "\u4E0B\u9762\u662F\u63D2\u4EF6\u5F53\u524D\u5B9E\u9645\u53D1\u9001\u7ED9\u6A21\u578B\u7684\u5185\u5BB9\uFF1B\u7B2C\u4E8C\u5757\u662F\u586B\u5165\u771F\u5B9E\u53D8\u91CF\u540E\u7684\u6837\u5B50\uFF0C\u6B63\u5F0F\u8C03\u7528\u65F6\u66FF\u6362\u6210\u4F60\u7684\u6587\u7AE0\u3001\u8BCD\u6761\u6216\u7591\u95EE\u3002"
+    });
+    for (const def of PROMPT_CATALOG) {
+      const p = buildPrompt(def.id, def.sample || {});
+      const card = el.createEl("div", { cls: "elc-prompt-card" });
+      const head = card.createEl("div", { cls: "elc-prompt-head" });
+      head.createEl("div", { cls: "elc-prompt-title", text: def.title });
+      const meta = head.createEl("div", { cls: "elc-prompt-meta" });
+      meta.createEl("span", { text: def.where });
+      meta.createEl("span", { text: `\u6E29\u5EA6 ${def.temp}` });
+      meta.createEl("span", { text: def.cfg === "script" ? "\u6A21\u578B\uFF1A\u6717\u8BFB\u7A3F\u914D\u7F6E" : "\u6A21\u578B\uFF1A\u4E3B AI \u914D\u7F6E" });
+      const copy = head.createEl("button", { cls: "elc-btn elc-prompt-copy", text: "\u590D\u5236" });
+      copy.onclick = async () => {
+        const text = `\u3010${def.title}\u3011
+\u7528\u4E8E\uFF1A${def.where}
+\u6E29\u5EA6\uFF1A${def.temp}
+\u6A21\u578B\uFF1A${def.cfg === "script" ? "\u6717\u8BFB\u7A3F\u914D\u7F6E\uFF08\u7559\u7A7A\u5219\u7528\u4E3B\u914D\u7F6E\uFF09" : "\u4E3B AI \u914D\u7F6E"}
+
+[System]
+${p.system}
+
+[User \u793A\u4F8B]
+${p.user}`;
+        try {
+          await navigator.clipboard.writeText(text);
+          copy.setText("\u5DF2\u590D\u5236");
+          setTimeout(() => copy.setText("\u590D\u5236"), 1200);
+        } catch (e) {
+          new import_obsidian.Notice("\u590D\u5236\u5931\u8D25\uFF0C\u53EF\u624B\u52A8\u9009\u4E2D\u6587\u672C");
+        }
+      };
+      card.createEl("div", { cls: "elc-prompt-label", text: "System" });
+      card.createEl("pre", { cls: "elc-prompt-pre", text: p.system });
+      card.createEl("div", { cls: "elc-prompt-label", text: "User\uFF08\u793A\u4F8B\u53D8\u91CF\uFF09" });
+      card.createEl("pre", { cls: "elc-prompt-pre", text: p.user });
+    }
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
 var ImportModal = class extends import_obsidian.Modal {
   constructor(app, plugin, kind = "reading", onDone = null) {
     super(app);
@@ -1736,23 +2013,7 @@ ${block}
   async aiQuiz(item, n = 8) {
     const body = item.paragraphs.map((p) => `[\xB6${p.id}] ${p.text}`).join("\n\n").slice(0, 7e3);
     const words = (item.vocab || []).slice(0, 40).map((v) => `${v.word}${v.pos ? ` (${v.pos})` : ""}: ${v.meaning || ""}`).join("\n");
-    const sys = [
-      "\u4F60\u5728\u7ED9\u96C5\u601D\u5B66\u4E60\u6750\u6599\u51FA\u590D\u4E60\u9898\u3002\u53EA\u8F93\u51FA JSON \u6570\u7EC4\uFF0C\u4E0D\u8981 Markdown \u4EE3\u7801\u5757\u3001\u4E0D\u8981\u89E3\u91CA\u3002",
-      '\u5355\u9009\u9898\uFF1A{"type":"mc","question":"\u9898\u5E72","options":["\u9009\u98791","\u9009\u98792","\u9009\u98793","\u9009\u98794"],"answer":"A","quote":"\u539F\u6587\u4F9D\u636E\u539F\u53E5","analysis":"\u4E00\u53E5\u89E3\u6790"}',
-      '\u5224\u65AD\u9898\uFF1A{"type":"tf","question":"\u5224\u65AD\u9898\u5E72","options":["T","F"],"answer":"T","quote":"\u539F\u6587\u4F9D\u636E\u539F\u53E5","analysis":"\u4E00\u53E5\u89E3\u6790"}',
-      '\u786C\u6027\u8981\u6C42\uFF1Amc \u6070\u597D 4 \u4E2A\u9009\u9879\u4E14\u53EA\u6709\u4E00\u4E2A\u6B63\u786E\uFF1Btf \u7684 options \u5FC5\u987B\u662F ["T","F"]\uFF0Canswer \u53EA\u80FD\u662F T \u6216 F\uFF1B',
-      "answer \u5B57\u6BCD\u8981\u5206\u6563\uFF08A/B/C/D \u8F6E\u6D41\u7528\uFF09\uFF1Bquote \u5FC5\u987B\u9010\u5B57\u53D6\u81EA\u539F\u6587\uFF1B\u4E0D\u8981\u51FA\u4E0E\u6587\u7AE0\u65E0\u5173\u7684\u5E38\u8BC6\u9898\u3002",
-      "\u9898\u5E72\u4E0E\u9009\u9879\u8BED\u8A00\u7EDF\u4E00\uFF1B\u82F1\u6587\u6587\u7AE0\u9ED8\u8BA4\u82F1\u6587\u9898\u5E72\uFF0C\u4E5F\u53EF\u4E2D\u6587\u9898\u5E72 + \u82F1\u6587\u9009\u9879\uFF0C\u4F46\u4E00\u7BC7\u91CC\u4E0D\u8981\u6DF7\u3002"
-    ].join("\n");
-    const user = `\u6587\u7AE0\uFF1A${item.title}
-
-\u6B63\u6587\uFF1A
-${body}
-
-\u672C\u7BC7\u8BCD\u6761\uFF08\u4F18\u5148\u56F4\u7ED5\u8FD9\u4E9B\u51FA\u9898\uFF0C\u8003\u8BCD\u4E49\u4E0E\u642D\u914D\uFF09\uFF1A
-${words || "\uFF08\u6682\u65E0\uFF09"}
-
-\u4E00\u5171\u51FA ${n} \u9898\uFF1Amc ${Math.ceil(n / 2)} \u9898\u3001tf ${Math.floor(n / 2)} \u9898\u3002`;
+    const { system: sys, user } = buildPrompt("quiz", { title: item.title, body, words, n });
     const raw = await this.aiChat(
       [
         { role: "system", content: sys },
@@ -2075,21 +2336,7 @@ ${block}
     await this.writeCards(article, list.filter((c) => c.id !== id));
   }
   async aiExplainCard(phrase, question, context) {
-    const sys = [
-      "\u4F60\u662F\u82F1\u8BED\u7528\u6CD5\u6559\u7EC3\uFF0C\u9762\u5411\u96C5\u601D 6.5\u20137 \u5206\u7684\u5B66\u4E60\u8005\u3002\u5B66\u751F\u7ED9\u51FA\u4E00\u4E2A\u8BCD\u7EC4\u548C\u4E00\u4E2A\u5177\u4F53\u7591\u95EE\uFF0C\u7528\u4E2D\u6587\u89E3\u91CA\u3002",
-      "\u5FC5\u987B\u76F4\u63A5\u56DE\u7B54\u7591\u95EE\uFF0C\u4E0D\u8981\u6CDB\u6CDB\u4ECB\u7ECD\u8FD9\u4E2A\u8BCD\u3002\u8F93\u51FA Markdown\uFF0C\u56FA\u5B9A\u56DB\u6BB5\uFF1A",
-      "**\u7ED3\u8BBA**\uFF1A\u4E00\u53E5\u8BDD\u8BF4\u6E05\u7528\u6CD5\u5BF9\u4E0D\u5BF9\u3001\u5173\u952E\u89C4\u5219\u662F\u4EC0\u4E48\u3002",
-      "**\u62C6\u89E3**\uFF1A\u9010\u8BCD\u8BF4\u660E\u8BCD\u6027\u3001\u53EF\u6570\u6027\u3001\u4ECB\u8BCD\u4E49\u9879\u6216\u56FA\u5B9A\u642D\u914D\uFF1B\u6D89\u53CA\u5355\u590D\u6570\u3001\u51A0\u8BCD\u3001\u4ECB\u8BCD\u65F6\u5FC5\u987B\u70B9\u660E\u3002",
-      "**\u4E3A\u4EC0\u4E48**\uFF1A\u7ED9\u51FA\u8BED\u6CD5\u6216\u8BED\u4E49\u7406\u636E\uFF0C\u800C\u4E0D\u662F\u53EA\u62A5\u7B54\u6848\u3002",
-      "**\u4F8B\u53E5**\uFF1A2 \u6761\u96C5\u601D\u573A\u666F\u4F8B\u53E5\uFF08\u82F1\u6587 + \u4E2D\u6587\uFF09\uFF0C\u5176\u4E2D\u81F3\u5C11 1 \u6761\u8D34\u8FD1\u5B66\u672F\u5199\u4F5C\u3002",
-      "**\u6613\u9519**\uFF1A1\u20132 \u6761\u5BF9\u6BD4\uFF08\u9519\u8BEF\u5199\u6CD5 \u2192 \u6B63\u786E\u5199\u6CD5\uFF0C\u6216 limits to / limits on \u8FD9\u7C7B\u8FD1\u4E49\u642D\u914D\u5DEE\u522B\uFF09\u3002",
-      "\u603B\u957F 250\u2013400 \u5B57\uFF0C\u4E0D\u8981\u5BA2\u5957\u8BDD\u3002"
-    ].join("\n");
-    const user = [
-      `\u8BCD\u7EC4\uFF1A${phrase}`,
-      question ? `\u6211\u7684\u7591\u95EE\uFF1A${question}` : "\u6211\u7684\u7591\u95EE\uFF1A\u8FD9\u4E2A\u8BCD\u7EC4\u8BE5\u600E\u4E48\u7528\uFF1F\u4E3A\u4EC0\u4E48\u662F\u8FD9\u4E2A\u5F62\u5F0F\uFF1F",
-      context ? `\u539F\u6587\u4E0A\u4E0B\u6587\uFF1A${context.slice(0, 500)}` : ""
-    ].filter(Boolean).join("\n\n");
+    const { system: sys, user } = buildPrompt("card", { phrase, question, context });
     const out = await this.aiChat(
       [
         { role: "system", content: sys },
@@ -2100,14 +2347,7 @@ ${block}
     return String(out || "").trim();
   }
   async aiFillWord(word, context, title) {
-    const sys = [
-      "\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\u3002\u4E25\u683C\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u6216\u4EE3\u7801\u5757\u3002",
-      '\u7ED3\u6784\uFF1A{"pos":"n./v./adj./adv./phrase","meaning":"\u8BE5\u8BCD\u5728\u6B64\u4E0A\u4E0B\u6587\u91CC\u7684\u4E2D\u6587\u77ED\u4E49\uFF0C\u226412\u5B57","note":"\u642D\u914D\u6216\u540C\u4E49\u66FF\u6362\uFF0C\u226450\u5B57"}',
-      "\u4E09\u4E2A\u5B57\u6BB5\u90FD\u8981\u7ED9\uFF1Bpos \u5FC5\u586B\uFF0C\u6309\u8BCD\u6027\u5199 n. v. adj. adv.\uFF0C\u591A\u8BCD\u7EC4\u5408\u5199 phrase\uFF1Bmeaning \u4E0D\u8981\u53E5\u5B50\u3001\u4E0D\u8981\u97F3\u6807\u3001\u4E0D\u8981\u7F29\u5199\u89E3\u91CA\u3002"
-    ].join("\n");
-    const user = `\u8BCD\uFF1A${word}
-\u6750\u6599\uFF1A${title || ""}
-\u4E0A\u4E0B\u6587\uFF1A${String(context || "").slice(0, 400)}`;
+    const { system: sys, user } = buildPrompt("fillWord", { word, title, context });
     const content = await this.aiChat([
       { role: "system", content: sys },
       { role: "user", content: user }
@@ -2220,14 +2460,7 @@ ${block}
       onProgress(`\u6717\u8BFB\u7A3F\u5DF2\u9F50\u5168 ${Object.keys(map).length} \u6761`);
       return map;
     }
-    const sys = [
-      "\u4F60\u5728\u7ED9\u96C5\u601D\u8003\u751F\u505A\u300C\u8033\u6735\u542C\u7684\u8BCD\u6C47\u8BB2\u89E3\u300D\uFF0C\u8F93\u51FA\u4F1A\u88AB TTS \u76F4\u63A5\u6717\u8BFB\uFF0C\u6240\u4EE5\u5FC5\u987B\u662F\u80FD\u987A\u53E3\u8BFB\u51FA\u6765\u7684\u53E3\u8BED\uFF0C\u4E0D\u662F\u8BCD\u5178\u6761\u76EE\u3002",
-      '\u53EA\u8F93\u51FA JSON \u6570\u7EC4\uFF0C\u6BCF\u9879\uFF1A{"w":"\u539F\u8BCD","zh":"\u4E2D\u6587\u8BB2\u89E3","en":"\u82F1\u6587\u4F8B\u53E5","zh2":"\u4F8B\u53E5\u4E2D\u6587\u7FFB\u8BD1"}\u3002',
-      "zh \u56FA\u5B9A\u5199\u6210 2 \u5230 3 \u53E5\u300140 \u5230 70 \u5B57\uFF1A\u7B2C\u4E00\u53E5\u300C\u8FD9\u4E2A\u8BCD\u662F<\u4E2D\u6587\u8BCD\u6027>\uFF0C\u610F\u601D\u662F<\u6838\u5FC3\u4E49>\u300D\uFF1B\u7B2C\u4E8C\u53E5\u8BF4\u660E\u96C5\u601D\u91CC\u600E\u4E48\u7528\uFF0C\u6BD4\u5982\u5E38\u89C1\u642D\u914D\u3001\u540C\u4E49\u66FF\u6362\u6216\u4F7F\u7528\u573A\u666F\uFF1B\u7B2C\u4E09\u53E5\u53EF\u9009\uFF0C\u7ED9\u4E00\u53E5\u8BB0\u5FC6\u70B9\u3002",
-      "zh \u7981\u6B62\uFF1A\u4EE5\u300C\u5C31\u50CF\u300D\u300C\u4F8B\u5982\u539F\u6587\u300D\u300C\u5728\u6587\u4E2D\u6307\u300D\u5F00\u5934\uFF1B\u7167\u6284\u91CA\u4E49\u539F\u6587\uFF1B\u51FA\u73B0 adj\u3001adv\u3001n\u3001v\u3001vt\u3001vi \u7B49\u7F29\u5199\uFF08\u4E00\u5F8B\u5199\u5F62\u5BB9\u8BCD\u3001\u526F\u8BCD\u3001\u540D\u8BCD\u3001\u52A8\u8BCD\u3001\u53CA\u7269\u52A8\u8BCD\u3001\u4E0D\u53CA\u7269\u52A8\u8BCD\uFF09\uFF1B\u51FA\u73B0\u97F3\u6807\u3001\u62EC\u53F7\u3001\u659C\u6760\u3001CEFR\u3001AWL\uFF1B\u4E0D\u8981\u987F\u53F7\u5806\u53E0\u3002",
-      "en \u5199\u4E00\u4E2A 8 \u5230 14 \u8BCD\u7684\u81EA\u7136\u82F1\u6587\u4F8B\u53E5\uFF0C\u4E0D\u542B\u7F29\u5199\u3001\u97F3\u6807\u3001\u62EC\u53F7\u6216\u7279\u6B8A\u7B26\u53F7\u3002zh2 \u7528\u901A\u987A\u4E2D\u6587\u7FFB\u8BD1\u8FD9\u53E5\u4F8B\u53E5\u3002",
-      "\u4E0D\u8981\u7F16\u9020\u8BCD\u4E49\uFF1B\u62FF\u4E0D\u51C6\u5C31\u6309\u7ED9\u5B9A\u91CA\u4E49\u6539\u5199\u3002"
-    ].join("\n");
+    const { system: sys } = buildPrompt("script");
     const cfg = this.scriptAiCfg();
     const BATCH = 8;
     let done = 0;
@@ -2240,12 +2473,7 @@ ${block}
         const raw = await this.aiChat(
           [
             { role: "system", content: sys },
-            {
-              role: "user",
-              content: JSON.stringify(
-                batch.map((it) => ({ w: it.word, pos: it.pos || "", meaning: it.meaning || "", note: it.note || "" }))
-              )
-            }
+            { role: "user", content: buildPrompt("script", { batch }).user }
           ],
           0.3,
           cfg
@@ -2397,21 +2625,14 @@ ${block}
   async aiOutline(material) {
     const numbered = material.paragraphs.map((p) => `[${p.id}] ${p.text.slice(0, 400)}`).join("\n");
     const ids = material.paragraphs.map((p) => p.id);
-    const sys = [
-      "\u4F60\u662F\u96C5\u601D\u9605\u8BFB\u6559\u7814\u52A9\u624B\u3002\u901A\u8BFB\u5168\u6587\uFF0C\u53EA\u8F93\u51FA JSON \u9AA8\u67B6\uFF0C\u4E0D\u8981\u7FFB\u8BD1\u3002",
-      '\u7ED3\u6784\uFF1A{"type":"\u5B9E\u9645\u6587\u4F53\uFF0C\u5982 \u8BF4\u660E\u6587/\u8C03\u7814\u62A5\u544A/\u65B0\u95FB\u62A5\u9053","paragraphs":[{"id":1,"role":"\u5F15\u8A00/\u80CC\u666F/\u8BBA\u70B9/\u4F8B\u8BC1/\u7ED3\u8BBA/\u6807\u9898","gist":"\u672C\u6BB5\u4E00\u53E5\u8BDD\u8981\u70B9\uFF08\u226425\u5B57\uFF09"}],"terms":[{"en":"\u82F1\u6587\u672F\u8BED","zh":"\u7EDF\u4E00\u4E2D\u6587\u8BD1\u6CD5"}]}',
-      `paragraphs \u5FC5\u987B\u8986\u76D6\u5168\u90E8 ${ids.length} \u4E2A id\uFF08${ids.join(", ")}\uFF09\uFF0C\u4E00\u4E2A\u4E0D\u591A\u4E00\u4E2A\u4E0D\u5C11\u3002`,
-      "terms \u7ED9 5\u201310 \u4E2A\u5168\u7BC7\u53CD\u590D\u51FA\u73B0\u7684\u4E13\u6709\u540D\u8BCD/\u6838\u5FC3\u672F\u8BED\uFF0C\u7528\u4E8E\u7EDF\u4E00\u8BD1\u6CD5\u3002"
-    ].join("\n");
+    const { system: sys, user } = buildPrompt("outline", { title: material.title, numbered, ids });
     let last = "";
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const raw = await this.aiChat([
           { role: "system", content: sys + (last ? `
 \u4E0A\u4E00\u6B21\u4E0D\u5408\u683C\uFF1A${last}` : "") },
-          { role: "user", content: `\u6807\u9898\uFF1A${material.title}
-
-${numbered}` }
+          { role: "user", content: user }
         ]);
         const data = this.aiParse(raw);
         const got = new Set((data.paragraphs || []).map((x) => Number(x.id)));
@@ -2441,21 +2662,15 @@ ${numbered}` }
   async aiTranslateOne(p, prevText, outline) {
     const heading = isHeadingText(p.text);
     const skeleton = (outline && outline.paragraphs || []).map((o) => `${o.id}. ${o.gist}`).join("\n");
-    const sys = [
-      '\u4F60\u662F\u96C5\u601D\u9605\u8BFB\u8BD1\u8005\u3002\u53EA\u5904\u7406\u7ED9\u5B9A\u8FD9\u4E00\u6BB5\uFF0C\u8F93\u51FA JSON\uFF1A{"theme":"\u672C\u6BB5\u4E2D\u6587\u5C0F\u6807\u9898\uFF08\u226412\u5B57\uFF09","zh":"\u672C\u6BB5\u5B8C\u6574\u4E2D\u6587\u7FFB\u8BD1"}',
-      "\u89C4\u5219\uFF1A\u4E0D\u5408\u5E76\u3001\u4E0D\u8DF3\u8FC7\u3001\u4E0D\u6269\u5199\u522B\u7684\u6BB5\u843D\uFF1B\u672F\u8BED\u6309\u672F\u8BED\u8868\uFF1B\u6570\u5B57\u3001\u4EBA\u540D\u3001\u673A\u6784\u540D\u7167\u5B9E\u3002",
-      heading ? "\u672C\u6BB5\u5224\u5B9A\u4E3A\u300C\u6807\u9898/\u6807\u7B7E\u300D\uFF0C\u53EA\u7ED9\u77ED\u8BD1\u540D\uFF0C\u7981\u6B62\u8865\u53E5\u5B50\u3002" : "\u5B8C\u6574\u7FFB\u8BD1\u672C\u6BB5\u6240\u6709\u53E5\u5B50\uFF0C\u4E00\u53E5\u4E0D\u6F0F\u3002"
-    ].join("\n");
-    const user = [
-      `\u6587\u7AE0\uFF1A${this.currentImportTitle || ""}`,
-      skeleton ? `\u5168\u6587\u9AA8\u67B6\uFF1A
-${skeleton}` : "",
-      `\u672F\u8BED\u8868\uFF1A
-${this.aiGlossary(outline)}`,
-      prevText ? `\u4E0A\u4E00\u6BB5\u7ED3\u5C3E\uFF08\u4EC5\u4F9B\u8854\u63A5\uFF0C\u522B\u7FFB\u8BD1\uFF09\uFF1A\u2026${prevText.slice(-120)}` : "",
-      `\u672C\u6BB5\uFF08\u7B2C ${p.id} \u6BB5\uFF09\u539F\u6587\uFF1A
-${p.text}`
-    ].filter(Boolean).join("\n\n");
+    const { system: sys, user } = buildPrompt("translate", {
+      title: this.currentImportTitle,
+      skeleton,
+      glossary: this.aiGlossary(outline),
+      prevText,
+      text: p.text,
+      pid: p.id,
+      heading
+    });
     let lastErr = "";
     for (let attempt = 0; attempt < 3; attempt++) {
       const raw = await this.aiChat([
@@ -2483,18 +2698,7 @@ ${p.text}`
   }
   async aiExtractOne(p, zh, taken, perPara = 0) {
     if (isHeadingText(p.text) || p.text.length < 120) return [];
-    const sys = [
-      `\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\u3002\u53EA\u4ECE\u672C\u6BB5\u6311 ${perPara ? `\u7EA6 ${perPara} \u4E2A` : "2\u20134 \u4E2A"}\u5BF9\u96C5\u601D\u6709\u7528\u7684\u8BCD\u6216\u642D\u914D\uFF0C\u8F93\u51FA JSON\uFF1A`,
-      '{"vocab":[{"word":"\u539F\u6587\u539F\u5F62","pos":"n./v./adj./phrase","meaning":"\u4E2D\u6587\u77ED\u91CA\u4E49\u226412\u5B57","note":"\u642D\u914D/\u540C\u4E49\u66FF\u6362\u226450\u5B57","category":"word \u6216 collocation"}]}',
-      "\u4E0D\u8981\u6574\u53E5\u89E3\u91CA\uFF1Bword \u5FC5\u987B\u5728\u539F\u6587\u9010\u5B57\u51FA\u73B0\uFF1B\u8DF3\u8FC7\u5DF2\u6709\u8BCD\u6761\u3002"
-    ].join("\n");
-    const user = [
-      `\u539F\u6587\uFF1A
-${p.text}`,
-      zh ? `\u8BD1\u6587\uFF1A
-${zh}` : "",
-      taken.length ? `\u5DF2\u6709\uFF1A${taken.join(", ")}` : ""
-    ].filter(Boolean).join("\n\n");
+    const { system: sys, user } = buildPrompt("extract", { text: p.text, zh, taken, perPara });
     const raw = await this.aiChat([{ role: "system", content: sys }, { role: "user", content: user }]);
     const data = this.aiParse(raw);
     return (data.vocab || []).filter((v) => {
@@ -2594,16 +2798,11 @@ ${zh}` : "",
   async aiTitle(text) {
     const sample = String(text || "").replace(/\s+/g, " ").trim().slice(0, 1200);
     if (!sample) return "";
-    const sys = [
-      "\u4F60\u5728\u7ED9\u96C5\u601D\u5B66\u4E60\u6750\u6599\u8D77\u6807\u9898\u3002\u53EA\u8F93\u51FA\u6807\u9898\u672C\u8EAB\uFF0C\u4E0D\u52A0\u5F15\u53F7\u3001\u4E0D\u52A0\u89E3\u91CA\u3001\u4E0D\u52A0\u7F16\u53F7\u3002",
-      "\u89C4\u5219\uFF1A\u6B63\u6587\u4EE5\u4E2D\u6587\u4E3A\u4E3B\u65F6\uFF0C\u5FC5\u987B\u8F93\u51FA 8 \u5230 18 \u5B57\u7684\u4E2D\u6587\u6807\u9898\uFF0C\u4E25\u7981\u8F93\u51FA\u82F1\u6587\uFF1B\u6B63\u6587\u4EE5\u82F1\u6587\u4E3A\u4E3B\u65F6\uFF0C\u8F93\u51FA 4 \u5230 8 \u4E2A\u8BCD\u7684\u82F1\u6587\u6807\u9898\uFF0C\u5B9E\u8BCD\u9996\u5B57\u6BCD\u5927\u5199\u3002",
-      "\u793A\u4F8B\uFF1A\u4E2D\u6587\u6B63\u6587 \u2192 \u66FF\u4EE3\u7597\u6CD5\u8BFE\u7A0B\u5728\u6FB3\u6D32\u7684\u5174\u8D77\uFF1B\u82F1\u6587\u6B63\u6587 \u2192 Academic Counselling for Overseas Students\u3002",
-      "\u6807\u9898\u8981\u6982\u62EC\u4E3B\u9898\uFF0C\u4E0D\u8981\u51FA\u73B0 Q1\u3001Paragraph\u3001Section \u8FD9\u7C7B\u6807\u8BB0\u3002"
-    ].join("\n");
+    const { system: sys, user } = buildPrompt("title", { sample });
     const raw = await this.aiChat(
       [
         { role: "system", content: sys },
-        { role: "user", content: sample }
+        { role: "user", content: user }
       ],
       0.3,
       this.scriptAiCfg()
@@ -4098,6 +4297,7 @@ var ElcSettingTab = class extends import_obsidian.PluginSettingTab {
       cls: "setting-item-description",
       text: "\u9009\u670D\u52A1\u5546\u5E76\u586B Key\uFF1B\u5BFC\u5165\u65F6\u52FE\u9009\u300CAI \u751F\u6210\u8BD1\u6587\u300D\u624D\u4F1A\u8C03\u7528\uFF0CKey \u53EA\u5B58\u5728\u672C vault \u7684\u63D2\u4EF6\u6570\u636E\u91CC\u3002"
     });
+    new import_obsidian.Setting(containerEl).setName("\u63D0\u793A\u8BCD").setDesc("\u67E5\u770B\u6240\u6709 AI \u529F\u80FD\u5F53\u524D\u5B9E\u9645\u53D1\u9001\u7684 system / user \u5185\u5BB9").addButton((b) => b.setButtonText("\u67E5\u770B\u5168\u90E8\u63D0\u793A\u8BCD").onClick(() => new PromptCatalogModal(this.app).open()));
     new import_obsidian.Setting(containerEl).setName("\u670D\u52A1\u5546").setDesc("OpenRouter \u53EF\u76F4\u63A5\u62C9\u53D6\u5F53\u524D\u514D\u8D39\u6A21\u578B\uFF1B\u81EA\u5B9A\u4E49\u586B\u4EFB\u610F OpenAI \u517C\u5BB9\u5730\u5740").addDropdown(
       (d) => d.addOption("zhipu", "\u667A\u8C31 BigModel").addOption("openrouter", "OpenRouter").addOption("custom", "\u81EA\u5B9A\u4E49\uFF08OpenAI \u517C\u5BB9\uFF09").setValue(this.plugin.detectProvider()).onChange(async (v) => {
         this.plugin.settings.aiProvider = v;
