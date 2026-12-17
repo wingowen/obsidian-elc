@@ -1,75 +1,3844 @@
-"use strict";var W=Object.defineProperty;var ht=Object.getOwnPropertyDescriptor;var pt=Object.getOwnPropertyNames;var dt=Object.prototype.hasOwnProperty;var ut=(g,t)=>{for(var e in t)W(g,e,{get:t[e],enumerable:!0})},gt=(g,t,e,s)=>{if(t&&typeof t=="object"||typeof t=="function")for(let i of pt(t))!dt.call(g,i)&&i!==e&&W(g,i,{get:()=>t[i],enumerable:!(s=ht(t,i))||s.enumerable});return g};var ft=g=>gt(W({},"__esModule",{value:!0}),g);var Bt={};ut(Bt,{default:()=>_});module.exports=ft(Bt);var w=require("obsidian");var wt=g=>String(g??"").replace(/\|/g,"\\|").replace(/\n+/g," ").trim();function tt(g){let t=[],e="";for(let s=0;s<g.length;s++){let i=g[s];i==="\\"&&g[s+1]==="|"?(e+="|",s++):i==="|"?(t.push(e.trim()),e=""):e+=i}return t.push(e.trim()),t.filter((s,i,n)=>!(i===0&&n[0]==="")||i>0)}var R=(g,t)=>{let e=`| ${g.join(" | ")} |`,s=`| ${g.map(()=>"---").join(" | ")} |`,i=t.map(n=>`| ${n.map(wt).join(" | ")} |`).join(`
-`);return i?`${e}
-${s}
-${i}`:`${e}
-${s}`};function mt(g,t=""){let e=String(g??"").trim(),s=String(t??"").trim();if(!e)return{meaning:e,note:s};if(e.length<=18&&!/[，。；、（(]/.test(e))return{meaning:e,note:s};let i=e.replace(/^在?(此|原文|文中|语境|此处|本节|句中)?中?(，)?(指|指的是|意思是|表示|形容)\s*/,"").replace(/^在[^，。；]{0,8}中(，)?指\s*/,"").trim(),n=-1;for(let o of["\uFF08(","\u3002","\uFF0C","\uFF1B","\u3001"]){for(let c of o){let u=i.indexOf(c);if(u>=2){n=u;break}}if(n>=0)break}if(n<0&&i.length>18&&(n=18),n<0)return{meaning:e,note:s};let r=i.slice(0,n).trim(),a=[i.slice(n+1).trim(),e.slice(i.length).trim()].filter(Boolean).join("").trim();return{meaning:r,note:[`\u8865\u5145\uFF1A${a}`,s].filter(Boolean).join(" ")}}function Z(g,t){return String(g).replace(/[’'"]/g,"").replace(/[^a-zA-Z0-9\u4e00-\u9fa5]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||String(t)}function J(g,{type:t="reading",audioFile:e=""}={}){let s=g.article??g,n=[["---","elc: material",`type: ${t}`,`id: ${g.id??s.id}`,`title: ${JSON.stringify(s.title)}`,`source: ${JSON.stringify(s.source||"not-provided")}`,...s.seq?[`seq: ${JSON.stringify(String(s.seq))}`]:[],`created: ${s.createdAt??""}`,"---"].join(`
-`),"",`# ${s.title}`,""];for(let a of s.paragraphs){n.push(`## \xB6${a.id} ${a.theme||""}`.trimEnd(),"",a.text.trim(),"");let o=s.translations?.find(u=>String(u.paragraphId)===String(a.id))?.zh;o&&n.push(`> \u8BD1\uFF1A${o.replace(/\n+/g," ")}`,"");let c=(s.sentenceTranslations||[]).filter(u=>String(u.paragraphId)===String(a.id));c.length&&n.push("<!-- elc:sn -->",R(["en","zh"],c.map(u=>[u.en,u.zh])),"<!-- /elc:sn -->","")}if(e||g.audioUrl){let a=Math.round(g.duration||0);n.push("<!-- elc:audio -->",R(["file","duration"],[[e||"(\u5916\u90E8\u94FE\u63A5)",a]]),"<!-- /elc:audio -->","",...e?[`![[${e}]]`,""]:[])}let r=g.alignment;if(r&&Object.keys(r).length){let a=Object.entries(r).flatMap(([o,c])=>c.map(u=>[o,u.start??"",u.end??"",u.text]));n.push("<!-- elc:align -->",R(["p","start","end","text"],a),"<!-- /elc:align -->","")}return s.vocab?.length&&n.push("<!-- elc:vocab -->",R(["word","phonetic","pos","meaning","note","category"],s.vocab.map(a=>{let o=mt(a.meaning,a.note);return[a.word,a.phonetic,a.pos,o.meaning,o.note,a.category]})),"<!-- /elc:vocab -->",""),s.quiz?.length&&n.push("<!-- elc:quiz -->",R(["id","type","question","options","answer","quote","analysis"],s.quiz.map(a=>[a.id,a.type,a.question,(a.options||[]).join(" / "),a.answer,a.quote??"",a.analysis??""])),"<!-- /elc:quiz -->",""),n.join(`
-`).replace(/\n{3,}/g,`
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-`)}function bt(g){let t=/^---\n([\s\S]*?)\n---/.exec(g),e={};if(!t)return{data:e,body:g};for(let s of t[1].split(`
-`)){let i=/^([A-Za-z0-9_-]+):\s*(.*)$/.exec(s);if(!i)continue;let n=i[2].trim();(/^".*"$/.test(n)||/^'.*'$/.test(n))&&(n=n.slice(1,-1)),e[i[1]]=n}return{data:e,body:g.slice(t[0].length)}}var L=(g,t="")=>new RegExp(`<!-- elc:${g} -->\\n([\\s\\S]*?)\\n<!-- /elc:${g} -->`,t),yt=["sn","vocab","quiz","audio","align","fav"];function vt(g){let t=g;for(let e of yt)t=t.replace(L(e,"g"),"");return t.replace(/<!--\s*\/?elc:[a-z]+\s*-->/g,"")}function j(g){let t=g.split(`
-`).map(s=>s.trim()).filter(s=>s.startsWith("|"));if(t.length<2)return[];let e=tt(t[0].replace(/^\|/,"").replace(/\|$/,""));return t.slice(2).map(s=>tt(s.replace(/^\|/,"").replace(/\|$/,""))).filter(s=>s.some(i=>i)).map(s=>Object.fromEntries(e.map((i,n)=>[i,s[n]??""])))}function et(g){let{data:t,body:e}=bt(g),s=t.type||"reading",i=[],n=[],r=[],a=/^## ¶(\d+)[ \t]*(.*)$/gm,o=[...e.matchAll(a)];for(let f=0;f<o.length;f++){let x=Number(o[f][1]),k=o[f][2].trim(),T=o[f].index+o[f][0].length,C=f+1<o.length?o[f+1].index:e.length,$=e.slice(T,C),E=$.match(L("sn")),B=vt($).trim().split(`
-`).map(z=>z.trim()).filter(Boolean),N=[],P="";for(let z of B){if(z.startsWith("> \u8BD1\uFF1A")||z.startsWith(">\u8BD1\uFF1A")){P=z.replace(/^>\s*译：/,"").trim();continue}/^!\[.*\]/.test(z)||N.push(z)}if(i.push({id:x,label:`\u7B2C ${x} \u6BB5`,theme:k,text:N.join(`
-`).trim()}),P&&n.push({paragraphId:x,zh:P}),E)for(let z of j(E[1]))r.push({id:`${t.id}-${x}-${r.length}`,paragraphId:x,en:z.en||"",zh:z.zh||""})}let c=L("vocab").exec(e)?.[1],u=(c?j(c):[]).filter(f=>f.word).map(f=>({key:(f.word||"").toLowerCase(),word:f.word,phonetic:f.phonetic||"",pos:f.pos||"",meaning:f.meaning||"",note:f.note||"",category:f.category==="collocation"?"collocation":"word"})),l=L("quiz").exec(e)?.[1],v=(l?j(l):[]).map(f=>({id:f.id,type:f.type==="mc"?"mc":"tf",question:f.question,options:(f.options||"").split(" / ").filter(Boolean),answer:f.answer,quote:f.quote||void 0,analysis:f.analysis||void 0})),m=L("audio").exec(e)?.[1],y=m?j(m)[0]:null,b=y&&Number(y.duration)?Number(y.duration):void 0,h=y?.file&&y.file!=="(\u5916\u90E8\u94FE\u63A5)"?y.file:void 0,d={},p=L("align").exec(e)?.[1];if(p)for(let f of j(p)){let x=String(f.p);d[x]=d[x]||[],d[x].push({start:f.start===""?null:Number(f.start),end:f.end===""?null:Number(f.end),text:f.text||""})}return{type:s,id:t.id||"",title:t.title||"",source:t.source==="not-provided"?"not-provided":t.source||"",seq:t.seq||"",createdAt:t.created||void 0,paragraphs:i,translations:n,sentenceTranslations:r,vocab:u,quiz:v,alignment:d,audioFile:h,duration:b}}function st(g){return["# \u751F\u8BCD\u672C","","> \u7531\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3\u63D2\u4EF6\u7EF4\u62A4\uFF1B\u624B\u6539\u8868\u683C\u540C\u6837\u751F\u6548\uFF0C\u5220\u884C\u5373\u5220\u9664\u8BCD\u6761\u3002","","<!-- elc:fav -->",R(["word","phonetic","meaning","source","added"],g.map(t=>[t.word,t.phonetic||"",t.meaning||"",t.articleTitle||t.articleId||"",new Date(t.addedAt||Date.now()).toISOString().slice(0,10)])),"<!-- /elc:fav -->",""].join(`
-`)}function it(g){let t=L("fav").exec(g)?.[1];return t?j(t).map(e=>({key:(e.word||"").toLowerCase(),word:e.word,phonetic:e.phonetic||"",meaning:e.meaning||"",articleTitle:e.source||"",addedAt:Date.parse(e.added)||Date.now()})):[]}var V="elc-center";var $t=()=>{try{return typeof require=="function"&&!!require("fs")}catch{return!1}},St={dataRoot:"",showZh:!0,aiBase:"",aiKey:"",aiModel:"",aiProvider:"",orModels:[],orFetched:0,asrCmd:"/opt/homebrew/bin/uv run --with openai-whisper python",asrModel:"base.en",skipIntro:!0,vocabSayMeaning:!1,vocabSayKey:!1,vocabSayOrigin:!0,scriptAiBase:"https://open.bigmodel.cn/api/paas/v4",scriptAiKey:"",scriptAiModel:"glm-4-flash",ttsCmd:"/opt/homebrew/bin/uv run --with edge-tts python",ttsVoiceZh:"zh-CN-XiaoxiaoNeural",ttsVoiceEn:"en-GB-SoniaNeural",ttsRate:"+0%"};var S=(g,t)=>(g&&(g.textContent=String(t)),g),O=(g,t)=>(g&&(g.disabled=!!t),g),nt=g=>{let t=String(g||"").trim();return t.split(/\s+/).filter(Boolean).length<=8?!0:t.length<=60&&!/[.!?]$/.test(t)},xt=".elc-para-text, .elc-sn-text, .elc-para-zh",at=g=>{let t=e=>String(e??"").replace(/\|/g,"\\|").replace(/\n+/g," ").trim();return`| ${t(g.word)} | ${t(g.phonetic)} | ${t(g.pos)} | ${t(g.meaning)} | ${t(g.note)} | ${g.category==="collocation"?"collocation":"word"} |`},ot=g=>{let t=String(g||"").toLowerCase().replace(/[’]/g,"'").replace(/^[^a-z]+|[^a-z'-]+$/g,"").trim();if(!t)return[];let e=new Set([t,t.replace(/['’]s$/,"")]),s=i=>{i&&i.length>1&&e.add(i)};return/ies$/.test(t)&&s(t.replace(/ies$/,"y")),/es$/.test(t)&&s(t.slice(0,-2)),/s$/.test(t)&&!/ss$/.test(t)&&s(t.slice(0,-1)),/ing$/.test(t)&&(s(t.slice(0,-3)),s(t.slice(0,-3)+"e"),s(t.slice(0,-4))),/ed$/.test(t)&&(s(t.slice(0,-2)),s(t.slice(0,-1)),s(t.slice(0,-3))),/ly$/.test(t)&&s(t.slice(0,-2)),[...e]},ct=g=>{if(!g)return"";let t=String(g).split(/[，。；;：:,]/)[0].trim(),e=t.length>=2?t:String(g).trim();return e.length>16?`${e.slice(0,16)}\u2026`:e},H=(g,t,e)=>{let s=g.createEl("div",{cls:e});return t.seq&&s.createEl("span",{cls:"elc-seq",text:t.seq}),s.createEl("span",{text:t.title}),s},Et=g=>String(g).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),Ct=g=>{let t=[...new Set((g||[]).map(e=>e.word).filter(Boolean))].sort((e,s)=>s.length-e.length);return t.length?new RegExp(`(?<![A-Za-z])(${t.map(Et).join("|")})(?![A-Za-z])`,"gi"):null};function rt(g,t,e,s){let i=Ct(e);if(!i){g.appendChild(document.createTextNode(t));return}let n=new Map(e.map(o=>[String(o.word).toLowerCase(),o])),r=0,a;for(i.lastIndex=0;(a=i.exec(t))!==null;){if(!a[0]){i.lastIndex++;continue}a.index>r&&g.appendChild(document.createTextNode(t.slice(r,a.index)));let o=n.get(a[0].toLowerCase()),c=document.createElement("span");c.className="elc-vocab-hit",c.textContent=a[0],o?.meaning&&c.setAttribute("title",o.meaning),c.addEventListener("click",u=>{u.stopPropagation(),o&&s(o)}),g.appendChild(c),r=a.index+a[0].length}r<t.length&&g.appendChild(document.createTextNode(t.slice(r)))}var lt={adj:"\u5F62\u5BB9\u8BCD",adv:"\u526F\u8BCD",n:"\u540D\u8BCD",v:"\u52A8\u8BCD",vt:"\u53CA\u7269\u52A8\u8BCD",vi:"\u4E0D\u53CA\u7269\u52A8\u8BCD",prep:"\u4ECB\u8BCD",conj:"\u8FDE\u8BCD",pron:"\u4EE3\u8BCD",num:"\u6570\u8BCD",art:"\u51A0\u8BCD",phr:"\u77ED\u8BED"},G={"e.g.":"\u4F8B\u5982","i.e.":"\u4E5F\u5C31\u662F","etc.":"\u7B49\u7B49","esp.":"\u5C24\u5176","usu.":"\u901A\u5E38","sb.":"\u67D0\u4EBA","sb's":"\u67D0\u4EBA\u7684","sth.":"\u67D0\u7269","pl.":"\u590D\u6570","sing.":"\u5355\u6570",cefr:"\u6B27\u6D32\u8BED\u8A00\u5171\u540C\u53C2\u8003\u6846\u67B6",awl:"\u5B66\u672F\u8BCD\u8868",ielts:"\u96C5\u601D",toefl:"\u6258\u798F","p.":"\u7B2C"},M=g=>String(g||"").replace(/\b[A-Z](?:\s+[A-Z]){1,4}\b/g,t=>t.replace(/\s+/g,"")).replace(/\b(adj|adv|n|v|vt|vi|prep|conj|pron|num|art|phr)\b\.?/gi,t=>lt[t.toLowerCase().replace(/\./g,"")]||t).replace(/\b(e\.g|i\.e|etc|esp|usu|pl|sing)\./gi,t=>G[t.toLowerCase()]||t).replace(/\bsb's\b/gi,"\u67D0\u4EBA\u7684").replace(/\b(sb|sth)\b\.?/gi,t=>G[t.toLowerCase().replace(/\./g,"")]||t).replace(/\b(cefr|awl|ielts|toefl)\b/gi,t=>G[t.toLowerCase()]||t).replace(/\[[^\]]*\]/g,"").replace(/\/([^\/\n]{1,40})\//g,(t,e)=>/[ˈˌʃʒθðŋɪʊəɑɔɛɜʌɒæ]/.test(e)?"":t).replace(/[|\\/*_#<>{}~^]/g,"\uFF0C").replace(/[（）()]/g,"\uFF0C").replace(/，{2,}/g,"\uFF0C").replace(/^，|，$/g,"").trim(),kt=g=>{let t=2166136261;for(let e=0;e<g.length;e++)t^=g.charCodeAt(e),t=Math.imul(t,16777619);return(t>>>0).toString(16).padStart(8,"0")},Tt=g=>{let t=[];for(let e of g.paragraphs||[])for(let s of g.alignment?.[String(e.id)]||[])Number.isFinite(s.start)&&Number.isFinite(s.end)&&t.push(s);return t.sort((e,s)=>e.start-s.start)},U=g=>{if(!Number.isFinite(g)||g<=0)return"00:00";let t=Math.floor(g/60),e=Math.floor(g%60);return`${String(t).padStart(2,"0")}:${String(e).padStart(2,"0")}`},I=class extends w.Modal{constructor(t,e,s,i=""){super(t),this.plugin=e;let n=new Set;this.items=[];for(let r of s||[]){let a=typeof r=="string"?{word:r}:r,o=String(a?.word||"").trim();!o||n.has(o.toLowerCase())||(n.add(o.toLowerCase()),this.items.push(a))}this.items.sort((r,a)=>String(r.word).localeCompare(String(a.word))),this.focusWord=i||this.items[0]?.word||""}async onOpen(){let{contentEl:t}=this;if(t.addClass("elc-modal"),this.modalEl.addClass("elc-modal-wide"),t.createEl("div",{cls:"elc-modal-word",text:"\u7F16\u8F91\u6717\u8BFB\u7A3F"}),t.createEl("div",{cls:"elc-script-tip",text:"\u8FD9\u91CC\u5C31\u662F\u8BED\u97F3\u5B9E\u9645\u8981\u8BFB\u7684\u6587\u5B57\uFF0C\u53EF\u76F4\u63A5\u6539\u3002\u8BCD\u6027\u5199\u6210\u4E2D\u6587\u5168\u79F0\uFF08\u5F62\u5BB9\u8BCD / \u526F\u8BCD / \u540D\u8BCD / \u52A8\u8BCD\uFF09\uFF0C\u4E0D\u8981\u97F3\u6807\u3001\u62EC\u53F7\u3001\u659C\u6760\uFF1B\u67D0\u6BB5\u7559\u7A7A\u5219\u8DF3\u8FC7\u8BE5\u6BB5\u3002"}),!this.items.length){t.createEl("div",{cls:"elc-empty",text:"\u8FD8\u6CA1\u6709\u8BCD\u6761"});return}let e=await this.plugin.loadVocabScripts(),s={},i=t.createEl("div",{cls:"elc-script-list"});for(let a of this.items){let o=String(a.word).toLowerCase(),c=e[o]||{},u=i.createEl("div",{cls:"elc-script-item"}),l=u.createEl("div",{cls:"elc-script-head"});l.createEl("span",{cls:"elc-script-word",text:a.word}),c.local?l.createEl("span",{cls:"elc-script-badge",text:"\u672C\u5730\u6A21\u677F"}):c.edited?l.createEl("span",{cls:"elc-script-badge is-edited",text:"\u624B\u6539"}):!c.zh&&!c.en&&!c.zh2&&l.createEl("span",{cls:"elc-script-badge",text:"\u672A\u751F\u6210 \xB7 \u5DF2\u6309\u91CA\u4E49\u9884\u586B"});let v=(d,p,f,x,k)=>{let T=u.createEl("div",{cls:"elc-script-row"});T.createEl("span",{cls:"elc-script-k",text:d});let C=T.createEl("textarea",{cls:"elc-script-area"});return C.rows=f,C.placeholder=x,C.value=c[p]||k||"",C},m=a.meaning?M([a.pos,a.meaning].filter(Boolean).join("\uFF0C")):"",y=v("\u8BB2\u89E3","zh",2,"\u8FD9\u4E2A\u8BCD\u2026\u2026",m),b=v("\u4F8B\u53E5","en",2,"\u82F1\u6587\u4F8B\u53E5",""),h=v("\u8BD1\u6587","zh2",1,"\u4F8B\u53E5\u4E2D\u6587\u7FFB\u8BD1","");s[o]={zh:y,en:b,zh2:h},String(a.word).toLowerCase()===String(this.focusWord).toLowerCase()&&setTimeout(()=>y.scrollIntoView({block:"nearest"}),80)}let r=t.createEl("div",{cls:"elc-script-foot"}).createEl("button",{cls:"elc-btn elc-btn-primary",text:"\u4FDD\u5B58\u5168\u90E8"});r.onclick=async()=>{let a=0;for(let o of Object.keys(s)){let c={zh:s[o].zh.value.trim(),en:s[o].en.value.trim(),zh2:s[o].zh2.value.trim()};if(!c.zh&&!c.en&&!c.zh2){delete e[o];continue}e[o]=Object.assign({},e[o],c,{edited:!0}),a++}await this.plugin.saveVocabScripts(e),new w.Notice(`\u5DF2\u4FDD\u5B58 ${a} \u6761\u6717\u8BFB\u7A3F`),this.close()}}},D=class extends w.Modal{constructor(t,e,s,i,n=null,r=null){super(t),this.plugin=e,this.entry=s,this.sourceTitle=i,this.article=n,this.onChanged=r}onOpen(){let{contentEl:t}=this;t.addClass("elc-modal"),t.createEl("div",{cls:"elc-modal-word",text:this.entry.word}),this.entry.phonetic&&t.createEl("div",{cls:"elc-modal-ipa",text:this.entry.phonetic});let e=[this.entry.pos,this.entry.meaning].filter(Boolean).join(" \xB7 ");e&&t.createEl("div",{cls:"elc-modal-mean",text:e}),this.entry.note&&t.createEl("div",{cls:"elc-modal-note",text:this.entry.note});let s=t.createEl("div",{cls:"elc-modal-row"}),i=s.createEl("div",{cls:"elc-sounds"}),n=i.createEl("button",{cls:"elc-sound",text:"\u82F1\u97F3"}),r=i.createEl("button",{cls:"elc-sound",text:"\u7F8E\u97F3"});n.onclick=()=>this.plugin.speak(this.entry.word,1),r.onclick=()=>this.plugin.speak(this.entry.word,2);let a=s.createEl("button",{cls:"elc-btn",text:"\u6717\u8BFB\u7A3F"});if(a.onclick=()=>new I(this.app,this.plugin,[this.entry],this.entry.word).open(),this.article){let u=s.createEl("button",{cls:"elc-btn",text:"\u7F16\u8F91"});u.onclick=()=>{this.close(),new F(this.app,this.plugin,this.article,this.entry.word,"",this.onChanged,{entry:this.entry,mode:"edit"}).open()};let l=s.createEl("button",{cls:"elc-btn",text:"\u5220\u9664"}),v=!1;l.onclick=async()=>{if(!v){v=!0,S(l,"\u786E\u8BA4\u5220\u9664\uFF1F"),l.addClass("is-danger"),setTimeout(()=>{v=!1,l.isConnected&&(S(l,"\u5220\u9664"),l.removeClass("is-danger"))},3e3);return}try{await this.plugin.deleteVocab(this.article,this.entry.word),new w.Notice(`\u5DF2\u5220\u9664\u8BCD\u6761\uFF1A${this.entry.word}`),this.close(),this.onChanged&&await this.onChanged()}catch(m){new w.Notice(`\u5220\u9664\u5931\u8D25\uFF1A${m.message||m}`)}}}let o=s.createEl("button",{cls:"elc-btn",text:"\u6536\u85CF"}),c=async()=>{let u=await this.plugin.isFavorite(this.entry.word);S(o,u?"\u5DF2\u6536\u85CF \xB7 \u70B9\u51FB\u79FB\u9664":"\u6536\u85CF\u5230\u751F\u8BCD\u672C"),o.toggleClass("is-on",u)};c(),o.onclick=async()=>{let u=await this.plugin.toggleFavorite(this.entry,this.sourceTitle);new w.Notice(u?`\u5DF2\u52A0\u5165\u751F\u8BCD\u672C\uFF1A${this.entry.word}`:`\u5DF2\u4ECE\u751F\u8BCD\u672C\u79FB\u9664\uFF1A${this.entry.word}`),c()}}onClose(){this.contentEl.empty()}},F=class extends w.Modal{constructor(t,e,s,i,n,r,a={}){super(t),this.plugin=e,this.article=s,this.word=i,this.context=n||"",this.onSaved=r,this.opts=a||{}}onOpen(){let{contentEl:t}=this;t.addClass("elc-import");try{let e=this.opts.entry||null;t.createEl("div",{cls:"elc-modal-word",text:e?"\u7F16\u8F91\u8BCD\u6761":"\u6DFB\u52A0\u8BCD\u6761"});let s={word:e?e.word:this.word,phonetic:e&&e.phonetic||"",pos:e&&e.pos||"",meaning:e&&e.meaning||"",note:e&&e.note||"",category:e?e.category||"word":/\s/.test(this.word.trim())?"collocation":"word"};this.context&&t.createEl("div",{cls:"elc-import-hint",text:`\u4E0A\u4E0B\u6587\uFF1A${this.context.slice(0,120)}`}),setTimeout(()=>u(),0);let i=null,n=null,r=null,a=null,o=null;this._phoneticTried=this._phoneticTried||new Set;let c=async()=>{let d=s.word;if(!/^[A-Za-z][A-Za-z'-]*$/.test(d)||s.phonetic||this._phoneticTried.has(d.toLowerCase()))return;this._phoneticTried.add(d.toLowerCase());let p="";try{p=await this.plugin.fetchPhonetic(d)}catch{}!p||s.phonetic||s.word!==d||(s.phonetic=p,i&&(i.value=p),l&&l.isConnected&&l.hasClass("is-miss")&&S(l,`\u8BCD\u5E93\u672A\u6536\u5F55 \xB7 \u5DF2\u81EA\u52A8\u67E5\u97F3\u6807 ${p}`))},u=async()=>{let d=s.word;if(l.empty(),!d)return;let p=null;try{p=await this.plugin.lookupWord(d)}catch{S(l,"\u8BCD\u5E93\u8BFB\u53D6\u5931\u8D25\uFF0C\u53EF\u5728\u8BBE\u7F6E\u91CC\u91CD\u8F7D");return}if(d!==s.word)return;if(!p){l.addClass("is-miss"),S(l,"\u8BCD\u5E93\u672A\u6536\u5F55\uFF1A\u97F3\u6807\u81EA\u52A8\u67E5\u8BE2\u4E2D\uFF0C\u91CA\u4E49\u53EF\u624B\u586B\u6216\u8D70 AI"),c();return}l.removeClass("is-miss"),p.ipa&&!s.phonetic&&(s.phonetic=p.ipa,i&&(i.value=p.ipa)),!p.ipa&&!s.phonetic&&c();let f=l.createEl("div",{cls:"elc-db-head"});if(p.cefr&&f.createEl("span",{cls:`elc-db-chip cefr-${p.cefr.toLowerCase()}`,text:p.cefr}),p.awl&&f.createEl("span",{cls:"elc-db-chip is-awl",text:`AWL ${p.awl}`}),p.ipa&&f.createEl("span",{cls:"elc-db-ipa",text:p.ipa}),p.gloss&&f.createEl("span",{cls:"elc-db-gloss",text:p.gloss}),p.colls.length){let k=l.createEl("div",{cls:"elc-db-colls"});p.colls.slice(0,5).forEach(T=>{let C=k.createEl("button",{cls:"elc-db-coll",text:T});C.addEventListener("mousedown",$=>$.preventDefault()),C.onclick=()=>{s.note=s.note?`${s.note} / ${T}`:T,a&&(a.value=s.note)}})}let x=l.createEl("button",{cls:"elc-db-fill",text:"\u7528\u8BCD\u5E93\u8865\u5168"});x.addEventListener("mousedown",k=>k.preventDefault()),x.onclick=()=>{p.ipa&&!s.phonetic&&(s.phonetic=p.ipa,i&&(i.value=p.ipa)),p.gloss&&!s.meaning&&(s.meaning=p.gloss,r&&(r.value=p.gloss)),p.colls.length&&!s.note&&(s.note=p.colls.slice(0,2).join(" / "),a&&(a.value=s.note)),S(x,"\u5DF2\u8865\u5168")}};new w.Setting(t).setName("\u8BCD / \u8BCD\u7EC4").addText(d=>{this.word||setTimeout(()=>d.inputEl.focus(),0),d.setValue(s.word).setPlaceholder("\u5212\u8BCD\u540E\u81EA\u52A8\u5E26\u5165\uFF0C\u4E5F\u53EF\u624B\u8F93").onChange(p=>{s.word=p.trim(),o&&clearTimeout(o),o=setTimeout(u,280)})});let l=t.createEl("div",{cls:"elc-dbcard",text:"\u67E5\u8BE2\u8BCD\u5E93\u2026"});new w.Setting(t).setName("\u97F3\u6807").addText(d=>{i=d.inputEl,d.setValue(s.phonetic).setPlaceholder("/\u2026/").onChange(p=>s.phonetic=p.trim())}).addButton(d=>{d.setButtonText("\u67E5\u97F3\u6807").onClick(async()=>{d.setDisabled(!0);let p=await this.plugin.fetchPhonetic(s.word,!0);if(d.setDisabled(!1),!p)return new w.Notice("\u6CA1\u67E5\u5230\u97F3\u6807\uFF08\u4EC5\u652F\u6301\u5355\u4E2A\u82F1\u6587\u5355\u8BCD\uFF09");s.phonetic=p,i&&(i.value=p)})}),new w.Setting(t).setName("\u8BCD\u6027").addText(d=>{n=d.inputEl,d.setValue(s.pos).setPlaceholder("n. / v. / adj.").onChange(p=>s.pos=p.trim())}),new w.Setting(t).setName("\u91CA\u4E49").setDesc("\u77ED\u8BED\u7EA7\uFF0C\u226412 \u5B57\uFF0C\u957F\u89E3\u91CA\u5199\u8FDB\u6CE8\u91CA").addText(d=>{r=d.inputEl,d.setValue(s.meaning).setPlaceholder("\u9488\u7078").onChange(p=>s.meaning=p.trim())}),new w.Setting(t).setName("\u6CE8\u91CA").addTextArea(d=>{a=d.inputEl,d.setValue(s.note).setPlaceholder("\u642D\u914D / \u540C\u4E49\u66FF\u6362 / \u4E3A\u4F55\u91CD\u8981").onChange(p=>s.note=p.trim())}),new w.Setting(t).setName("\u7C7B\u578B").addDropdown(d=>d.addOption("word","\u5355\u8BCD").addOption("collocation","\u642D\u914D / \u8BCD\u7EC4").setValue(s.category).onChange(p=>s.category=p));let v=!!this.plugin.settings.aiKey,m=t.createEl("div",{cls:"elc-import-status",text:""}),y=t.createEl("div",{cls:"elc-modal-row"});if(v){let d=y.createEl("button",{cls:"elc-btn",text:"AI \u8865\u91CA\u4E49"});d.onclick=async()=>{O(d,!0),S(d,"\u751F\u6210\u4E2D\u2026");try{let p=await this.plugin.aiFillWord(s.word,this.context,this.article.title);p.pos&&(s.pos=p.pos),p.meaning&&(s.meaning=p.meaning),p.note&&(s.note=p.note),S(m,`\u5DF2\u586B\u5165\uFF1A${p.meaning||""}${p.note?" \xB7 "+p.note.slice(0,30):""}`)}catch(p){S(m,`AI \u5931\u8D25\uFF1A${p.message||p}`)}finally{O(d,!1),S(d,"AI \u8865\u91CA\u4E49")}}}let b=y.createEl("button",{cls:"elc-btn",text:"\u53D6\u6D88"});b.onclick=()=>this.close();let h=y.createEl("button",{cls:"elc-btn is-on",text:"\u4FDD\u5B58"});h.onclick=async()=>{if(!s.word)return new w.Notice("\u5148\u586B\u8BCD\u6216\u8BCD\u7EC4");if(!s.meaning)return new w.Notice("\u5148\u586B\u91CA\u4E49");O(h,!0),S(h,"\u4FDD\u5B58\u4E2D\u2026");try{if(e){await this.plugin.updateVocab(this.article,s,e.word),new w.Notice(`\u5DF2\u66F4\u65B0\u8BCD\u6761\uFF1A${s.word}`),this.close(),this.onSaved&&await this.onSaved();return}if(await this.plugin.hasVocab(this.article,s.word)){S(m,"\u8FD9\u7BC7\u91CC\u5DF2\u7ECF\u6709\u8FD9\u4E2A\u8BCD\u6761\u4E86"),O(h,!1),S(h,"\u4FDD\u5B58");return}await this.plugin.appendVocab(this.article,s),new w.Notice(`\u5DF2\u52A0\u5165\u8BCD\u6761\uFF1A${s.word}`),this.close(),this.onSaved&&await this.onSaved()}catch(d){this.plugin.logError(d),S(m,`\u4FDD\u5B58\u5931\u8D25\uFF1A${d.message||d}`),new w.Notice(`\u4FDD\u5B58\u5931\u8D25\uFF1A${d.message||d}`),O(h,!1),S(h,"\u4FDD\u5B58")}}}catch(e){this.plugin.logError(e),new w.Notice(`\u8BCD\u6761\u9762\u677F\u51FA\u9519\uFF1A${e.message||e}`)}}onClose(){this.contentEl.empty()}},q=class extends w.Modal{constructor(t,e,s="reading",i=null){super(t),this.plugin=e,this.kind=s,this.onDone=i}onOpen(){let{contentEl:t}=this;t.addClass("elc-import");try{t.createEl("div",{cls:"elc-modal-word",text:"\u5BFC\u5165\u65B0\u6750\u6599"});let e={type:this.kind,seq:"",title:"",source:"\u5B66\u4E60\u8D44\u6599",audio:"",body:"",ai:!!this.plugin.settings.aiKey,pickWords:!0},s=null,i=null,n=()=>{let b=e.type==="listening";s&&(s.settingEl.style.display=b?"":"none"),i&&(i.style.display=b?"":"none"),S(r,b?"\u7EAF\u6587\u672C\u53EF\u76F4\u63A5\u5BFC\u5165\uFF1B\u6709\u97F3\u9891\u6587\u4EF6\u53EF\u586B\u8DEF\u5F84\u3002":"\u6309\u7A7A\u884C\u5206\u6BB5\uFF0C\u7C98\u8D34\u539F\u6587\u5373\u53EF\u3002")};new w.Setting(t).setName("\u7C7B\u578B").addDropdown(b=>b.addOption("reading","\u9605\u8BFB").addOption("listening","\u542C\u529B").setValue(e.type).onChange(h=>{e.type=h,(!h||h==="reading")&&(e.audio=""),n()})),new w.Setting(t).setName("\u7F16\u53F7").setDesc("\u5217\u8868\u6309\u5B83\u6392\u5E8F\uFF0C\u4F8B\u5982 4-2-2 \u6216 01\uFF1B\u7559\u7A7A\u5219\u6392\u5230\u6700\u540E").addText(b=>b.setPlaceholder("4-2-2").onChange(h=>e.seq=h.trim())),new w.Setting(t).setName("\u6807\u9898").addText(b=>b.setPlaceholder("\u4F8B\u5982 The Lost City of Atlantis").onChange(h=>e.title=h.trim())),new w.Setting(t).setName("\u6765\u6E90").addText(b=>b.setPlaceholder("\u5B66\u4E60\u8D44\u6599").setValue("\u5B66\u4E60\u8D44\u6599").onChange(h=>e.source=h.trim()||"\u5B66\u4E60\u8D44\u6599")),s=new w.Setting(t).setName("\u97F3\u9891").setDesc("\u76F8\u5BF9 listening \u76EE\u5F55\u7684\u8DEF\u5F84\uFF0C\u4F8B\u5982 audio/xxx.mp3").addText(b=>b.setPlaceholder("audio/xxx.mp3").onChange(h=>e.audio=h.trim()));let r=t.createEl("div",{cls:"elc-import-hint",text:""}),a=null;i=t.createEl("div",{cls:"elc-import-tools"});let o=i.createEl("button",{cls:"elc-btn",text:"\u683C\u5F0F\u5316\u539F\u6587"});o.title="\u53BB\u6389\u9898\u53F7\u3001Qxx \u6807\u8BB0\u3001\u65F6\u95F4\u6233\uFF0C\u6BCF\u4E2A\u6761\u76EE\u5355\u72EC\u6210\u6BB5",o.onclick=()=>{let b=a.value.trim();if(!b)return new w.Notice("\u5148\u7C98\u8D34\u542C\u529B\u539F\u6587");let h=At(b);a.value=h,e.body=h,new w.Notice(`\u5DF2\u683C\u5F0F\u5316\uFF1A${h.split(`
+// src/main.js
+var main_exports = {};
+__export(main_exports, {
+  default: () => ElcPlugin
+});
+module.exports = __toCommonJS(main_exports);
+var import_obsidian = require("obsidian");
 
-`).length} \u6BB5`)},a=t.createEl("textarea",{cls:"elc-import-body"}),a.placeholder="\u7C98\u8D34\u539F\u6587\uFF0C\u6BB5\u843D\u4E4B\u95F4\u7A7A\u4E00\u884C\u2026",a.oninput=()=>e.body=a.value,n(),new w.Setting(t).setName("AI \u751F\u6210\u8BD1\u6587").setDesc(this.plugin.settings.aiKey?"\u7528\u8BBE\u7F6E\u91CC\u914D\u7F6E\u7684\u6A21\u578B\u9010\u6BB5\u5199\u8BD1\u6587":"\u672A\u914D\u7F6E\u6A21\u578B\uFF1A\u5148\u5728\u8BBE\u7F6E\u91CC\u586B API Key / \u6A21\u578B\uFF0C\u6216\u5148\u53EA\u5BFC\u5165\u539F\u6587").addToggle(b=>b.setValue(e.ai).setDisabled(!this.plugin.settings.aiKey).onChange(h=>e.ai=h)).settingEl.toggleClass("is-disabled",!this.plugin.settings.aiKey),new w.Setting(t).setName("\u6309\u8BCD\u5E93\u6311\u91CD\u70B9\u8BCD").setDesc("\u672C\u5730\u8BCD\u8868\u6253\u5206\u6311 12\u201316 \u4E2A\u96C5\u601D\u91CD\u70B9\u8BCD\uFF0C\u6A21\u578B\u53EA\u5199\u8BED\u5883\u91CA\u4E49").addToggle(b=>b.setValue(!0).onChange(h=>e.pickWords=h)).settingEl.toggleClass("is-disabled",!1);let l=t.createEl("div",{cls:"elc-import-status",text:""}),v=t.createEl("div",{cls:"elc-modal-row"}),m=v.createEl("button",{cls:"elc-btn",text:"\u53D6\u6D88"});m.onclick=()=>this.close();let y=v.createEl("button",{cls:"elc-btn is-on",text:"\u5BFC\u5165"});y.onclick=async()=>{let b=e.body.trim();if(!e.title)return new w.Notice("\u5148\u586B\u6807\u9898");if(!b)return new w.Notice("\u5148\u7C98\u8D34\u6B63\u6587");if(e.ai&&!this.plugin.settings.aiKey)return new w.Notice("\u8FD8\u6CA1\u914D\u7F6E\u6A21\u578B\uFF0C\u628A AI \u5F00\u5173\u5173\u6389\u518D\u5BFC\u5165");O(y,!0),S(y,e.ai?"\u751F\u6210\u4E2D\u2026":"\u5199\u5165\u4E2D\u2026");try{let h=Nt(b),d={id:`custom-${Date.now()}`,seq:e.seq,title:e.title,source:e.source||"\u5B66\u4E60\u8D44\u6599",created:Date.now(),paragraphs:h,translations:[],sentenceTranslations:[],vocab:[],quiz:[],alignment:{}};if(e.ai&&(this.plugin.currentImportTitle=e.title,await this.plugin.aiRunPipeline(d,{withVocab:!1,onProgress:f=>S(l,f)})),e.pickWords)try{let f=new Set(d.vocab.map(k=>k.key)),x=await this.plugin.pickCandidates(d,{limit:16,exclude:f});if(x.length){S(l,`\u8BCD\u5E93\u5B58\u91CF\u547D\u4E2D ${x.length} \u4E2A\uFF0C\u8865\u8BED\u5883\u91CA\u4E49\u2026`);let k=await this.plugin.aiGlossWords(x,d).catch(()=>x);for(let T of k)f.has(T.word)||(f.add(T.word),d.vocab.push({key:T.word,word:T.word,phonetic:T.ipa||"",pos:T.pos||"",meaning:T.meaning||T.gloss||"\u5F85\u8865\u91CA\u4E49",note:T.note||"",category:"word"}))}}catch(f){console.warn("[elc] \u8BCD\u5E93\u9009\u8BCD\u5931\u8D25",f)}let p=await this.plugin.writeMaterial(d,e.type,e.audio);new w.Notice(`\u5DF2\u5BFC\u5165\uFF1A${p}`),this.close(),await this.plugin.loadLibrary(!0),this.onDone&&this.onDone(p)}catch(h){console.error("[elc] import failed",h),S(l,`\u5931\u8D25\uFF1A${h.message||h}`),this.plugin.logError(h),new w.Notice(`\u5BFC\u5165\u5931\u8D25\uFF1A${h.message||h}`),O(y,!1),S(y,"\u5BFC\u5165")}}}catch(e){this.plugin.logError(e),new w.Notice(`\u5BFC\u5165\u9762\u677F\u51FA\u9519\uFF1A${e.message||e}`)}}onClose(){this.contentEl.empty()}},Q=class extends w.Modal{constructor(t,e,s,i=null){super(t),this.plugin=e,this.material=s,this.onDone=i}onOpen(){let{contentEl:t}=this;t.addClass("elc-align"),t.createEl("div",{cls:"elc-modal-word",text:"\u81EA\u52A8\u5BF9\u9F50\uFF08whisper\uFF09"}),t.createEl("div",{cls:"elc-import-hint",text:"\u9996\u6B21\u8FD0\u884C\u8981\u4E0B\u8F7D whisper \u4F9D\u8D56\u4E0E\u6A21\u578B\uFF08base.en \u2248150MB\uFF09\uFF0C\u53EF\u80FD\u51E0\u5206\u949F\uFF1B\u540C\u4E00\u97F3\u9891\u518D\u6B21\u5BF9\u9F50\u4F1A\u547D\u4E2D\u7F13\u5B58\u3002"}),this.logEl=t.createEl("pre",{cls:"elc-align-log"}),this.status=t.createEl("div",{cls:"elc-import-status",text:"\u51C6\u5907\u4E2D\u2026"});let e=t.createEl("div",{cls:"elc-modal-row"});this.btn=e.createEl("button",{cls:"elc-btn is-danger",text:"\u505C\u6B62"}),this.btn.onclick=()=>{this.running?this.stop():this.close()},this.start()}log(t){this.logEl.textContent+=`${t}
-`,this.logEl.scrollTop=this.logEl.scrollHeight}async start(){this.running=!0,S(this.status,"\u8FD0\u884C\u4E2D\u2026");try{let t=await this.plugin.runAlignment(this.material,{onLog:e=>this.log(e),onChild:e=>this.child=e});S(this.status,`\u5B8C\u6210\uFF1A${t.aligned}/${t.total} \u53E5\u5DF2\u5BF9\u9F50`),this.log(`done: ${t.aligned}/${t.total}`),this.running=!1,S(this.btn,"\u5173\u95ED"),this.btn.removeClass("is-danger"),this.onDone&&await this.onDone()}catch(t){this.running=!1,S(this.status,`\u5931\u8D25\uFF1A${t.message}`),this.log(`! ${t.message}`),S(this.btn,"\u5173\u95ED"),this.btn.removeClass("is-danger"),new w.Notice(`\u5BF9\u9F50\u5931\u8D25\uFF1A${t.message}`),this.plugin.logError(t)}}stop(){try{this.child&&this.child.kill("SIGTERM")}catch{}S(this.status,"\u5DF2\u505C\u6B62"),this.running=!1}onClose(){this.running&&this.stop(),this.contentEl.empty()}};function At(g){let t=String(g||"").replace(/\r\n?/g,`
-`);return t=t.replace(/^[ \t]*-{3,}[ \t]*$/gm,""),t=t.replace(/^[ \t]*(\d{1,3})[.、)．][ \t]*$/gm,`
-`),t=t.replace(/^[ \t]*(\d{1,3})[.、)．][ \t]+/gm,`
-`),t=t.replace(/^[ \t]*\[?\d{1,2}:\d{2}(?::\d{2})?\]?[ \t]*/gm,`
-`),t=t.replace(/[（(]?[ \t]*Q[ \t]*\d{1,3}[ \t]*[)）]?(?:[ \t]*[、,，/][ \t]*Q[ \t]*\d{1,3}[ \t]*[)）]?)*/g," "),t=t.replace(/([A-Za-z])[ \t]+-[ \t]*([A-Za-z])/g,"$1-$2"),t.split(/\n{2,}/).map(s=>s.split(`
-`).map(i=>i.trim()).filter(Boolean).join(" ").replace(/[ \t]{2,}/g," ").replace(/[ \t]+([,.!?;:，。！？；：”’])/g,"$1").trim()).filter(Boolean).join(`
+// src/parser.js
+var CELL = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n+/g, " ").trim();
+function splitRow(line) {
+  const cells = [];
+  let cur = "";
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === "\\" && line[i + 1] === "|") {
+      cur += "|";
+      i++;
+    } else if (ch === "|") {
+      cells.push(cur.trim());
+      cur = "";
+    } else cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells.filter((_, i, arr) => !(i === 0 && arr[0] === "") || i > 0);
+}
+var table = (headers, rows) => {
+  const head = `| ${headers.join(" | ")} |`;
+  const sep = `| ${headers.map(() => "---").join(" | ")} |`;
+  const body = rows.map((r) => `| ${r.map(CELL).join(" | ")} |`).join("\n");
+  return body ? `${head}
+${sep}
+${body}` : `${head}
+${sep}`;
+};
+function splitMeaning(meaning, note = "") {
+  const m = String(meaning ?? "").trim();
+  const n = String(note ?? "").trim();
+  if (!m) return { meaning: m, note: n };
+  if (m.length <= 18 && !/[，。；、（(]/.test(m)) return { meaning: m, note: n };
+  const core = m.replace(/^在?(此|原文|文中|语境|此处|本节|句中)?中?(，)?(指|指的是|意思是|表示|形容)\s*/, "").replace(/^在[^，。；]{0,8}中(，)?指\s*/, "").trim();
+  let cut = -1;
+  for (const set of ["\uFF08(", "\u3002", "\uFF0C", "\uFF1B", "\u3001"]) {
+    for (const ch of set) {
+      const i = core.indexOf(ch);
+      if (i >= 2) {
+        cut = i;
+        break;
+      }
+    }
+    if (cut >= 0) break;
+  }
+  if (cut < 0 && core.length > 18) cut = 18;
+  if (cut < 0) return { meaning: m, note: n };
+  const head = core.slice(0, cut).trim();
+  const rest = [core.slice(cut + 1).trim(), m.slice(core.length).trim()].filter(Boolean).join("").trim();
+  return { meaning: head, note: [`\u8865\u5145\uFF1A${rest}`, n].filter(Boolean).join(" ") };
+}
+function slugify(title, id) {
+  const base = String(title).replace(/[’'"]/g, "").replace(/[^a-zA-Z0-9\u4e00-\u9fa5]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  return base || String(id);
+}
+function toMarkdown(material, { type = "reading", audioFile = "" } = {}) {
+  const a = material.article ?? material;
+  const fm = [
+    "---",
+    "elc: material",
+    `type: ${type}`,
+    `id: ${material.id ?? a.id}`,
+    `title: ${JSON.stringify(a.title)}`,
+    `source: ${JSON.stringify(a.source || "not-provided")}`,
+    ...a.seq ? [`seq: ${JSON.stringify(String(a.seq))}`] : [],
+    `created: ${a.createdAt ?? (/* @__PURE__ */ new Date()).toISOString()}`,
+    "---"
+  ].join("\n");
+  const parts = [fm, "", `# ${a.title}`, ""];
+  for (const p of a.paragraphs) {
+    parts.push(`## \xB6${p.id} ${p.theme || ""}`.trimEnd(), "", p.text.trim(), "");
+    const zh = a.translations?.find((t) => String(t.paragraphId) === String(p.id))?.zh;
+    if (zh) parts.push(`> \u8BD1\uFF1A${zh.replace(/\n+/g, " ")}`, "");
+    const sn = (a.sentenceTranslations || []).filter((s) => String(s.paragraphId) === String(p.id));
+    if (sn.length) {
+      parts.push(
+        "<!-- elc:sn -->",
+        table(["en", "zh"], sn.map((s) => [s.en, s.zh])),
+        "<!-- /elc:sn -->",
+        ""
+      );
+    }
+  }
+  if (audioFile || material.audioUrl) {
+    const duration = Math.round(material.duration || 0);
+    parts.push(
+      "<!-- elc:audio -->",
+      table(["file", "duration"], [[audioFile || "(\u5916\u90E8\u94FE\u63A5)", duration]]),
+      "<!-- /elc:audio -->",
+      "",
+      ...audioFile ? [`![[${audioFile}]]`, ""] : []
+    );
+  }
+  const lines = material.alignment;
+  if (lines && Object.keys(lines).length) {
+    const rows = Object.entries(lines).flatMap(
+      ([pid, arr]) => arr.map((l) => [pid, l.start ?? "", l.end ?? "", l.text])
+    );
+    parts.push("<!-- elc:align -->", table(["p", "start", "end", "text"], rows), "<!-- /elc:align -->", "");
+  }
+  if (a.vocab?.length) {
+    parts.push(
+      "<!-- elc:vocab -->",
+      table(
+        ["word", "phonetic", "pos", "meaning", "note", "category"],
+        a.vocab.map((v) => {
+          const sm = splitMeaning(v.meaning, v.note);
+          return [v.word, v.phonetic, v.pos, sm.meaning, sm.note, v.category];
+        })
+      ),
+      "<!-- /elc:vocab -->",
+      ""
+    );
+  }
+  if (a.exam?.groups?.length) {
+    parts.push("<!-- elc:exam -->", "%%", "```json", JSON.stringify(a.exam), "```", "%%", "<!-- /elc:exam -->", "");
+  }
+  if (a.quiz?.length) {
+    parts.push(
+      "<!-- elc:quiz -->",
+      table(
+        ["id", "type", "question", "options", "answer", "quote", "analysis"],
+        a.quiz.map((q) => [
+          q.id,
+          q.type,
+          q.question,
+          (q.options || []).join(" / "),
+          q.answer,
+          q.quote ?? "",
+          q.analysis ?? ""
+        ])
+      ),
+      "<!-- /elc:quiz -->",
+      ""
+    );
+  }
+  return parts.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+function parseFrontmatter(text) {
+  const m = /^---\n([\s\S]*?)\n---/.exec(text);
+  const data = {};
+  if (!m) return { data, body: text };
+  for (const line of m[1].split("\n")) {
+    const mm = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line);
+    if (!mm) continue;
+    let v = mm[2].trim();
+    if (/^".*"$/.test(v) || /^'.*'$/.test(v)) v = v.slice(1, -1);
+    data[mm[1]] = v;
+  }
+  return { data, body: text.slice(m[0].length) };
+}
+var blockSrc = (name, flags = "") => new RegExp(`<!-- elc:${name} -->\\n([\\s\\S]*?)\\n<!-- /elc:${name} -->`, flags);
+var BLOCK_NAMES = ["sn", "vocab", "quiz", "exam", "audio", "align", "fav"];
+function stripBlocks(src) {
+  let out = src;
+  for (const name of BLOCK_NAMES) out = out.replace(blockSrc(name, "g"), "");
+  return out.replace(/<!--\s*\/?elc:[a-z]+\s*-->/g, "");
+}
+function parseTable(src) {
+  const rows = src.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|"));
+  if (rows.length < 2) return [];
+  const head = splitRow(rows[0].replace(/^\|/, "").replace(/\|$/, ""));
+  return rows.slice(2).map((l) => splitRow(l.replace(/^\|/, "").replace(/\|$/, ""))).filter((c) => c.some((x) => x)).map((cells) => Object.fromEntries(head.map((h, i) => [h, cells[i] ?? ""])));
+}
+function parseMarkdown(text) {
+  const { data: fm, body } = parseFrontmatter(text);
+  const type = fm.type || "reading";
+  const paragraphs = [];
+  const translations = [];
+  const sentenceTranslations = [];
+  const paraRe = /^## ¶(\d+)[ \t]*(.*)$/gm;
+  const marks = [...body.matchAll(paraRe)];
+  for (let i = 0; i < marks.length; i++) {
+    const id = Number(marks[i][1]);
+    const theme = marks[i][2].trim();
+    const start = marks[i].index + marks[i][0].length;
+    const end = i + 1 < marks.length ? marks[i + 1].index : body.length;
+    const chunk = body.slice(start, end);
+    const snBlock = chunk.match(blockSrc("sn"));
+    const clean = stripBlocks(chunk).trim();
+    const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean);
+    const textLines = [];
+    let zh = "";
+    for (const l of lines) {
+      if (l.startsWith("> \u8BD1\uFF1A") || l.startsWith(">\u8BD1\uFF1A")) {
+        zh = l.replace(/^>\s*译：/, "").trim();
+        continue;
+      }
+      if (/^!\[.*\]/.test(l)) continue;
+      textLines.push(l);
+    }
+    paragraphs.push({ id, label: `\u7B2C ${id} \u6BB5`, theme, text: textLines.join("\n").trim() });
+    if (zh) translations.push({ paragraphId: id, zh });
+    if (snBlock) {
+      for (const r of parseTable(snBlock[1])) {
+        sentenceTranslations.push({
+          id: `${fm.id}-${id}-${sentenceTranslations.length}`,
+          paragraphId: id,
+          en: r.en || "",
+          zh: r.zh || ""
+        });
+      }
+    }
+  }
+  const vocabSrc = blockSrc("vocab").exec(body)?.[1];
+  const vocab = (vocabSrc ? parseTable(vocabSrc) : []).filter((r) => r.word).map((r) => ({
+    key: (r.word || "").toLowerCase(),
+    word: r.word,
+    phonetic: r.phonetic || "",
+    pos: r.pos || "",
+    meaning: r.meaning || "",
+    note: r.note || "",
+    category: r.category === "collocation" ? "collocation" : "word"
+  }));
+  const quizSrc = blockSrc("quiz").exec(body)?.[1];
+  const quiz = (quizSrc ? parseTable(quizSrc) : []).map((r) => ({
+    id: r.id,
+    type: r.type === "mc" ? "mc" : "tf",
+    question: r.question,
+    options: (r.options || "").split(" / ").filter(Boolean),
+    answer: r.answer,
+    quote: r.quote || void 0,
+    analysis: r.analysis || void 0
+  }));
+  const examSrc = blockSrc("exam").exec(body)?.[1] || "";
+  let exam = null;
+  if (examSrc) {
+    const raw = examSrc.replace(/^%%\s*/, "").replace(/%%\s*$/, "").replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+    try {
+      const obj = JSON.parse(raw);
+      if (obj && Array.isArray(obj.groups)) exam = obj;
+    } catch (e) {
+      exam = null;
+    }
+  }
+  const audioSrc = blockSrc("audio").exec(body)?.[1];
+  const audioRow = audioSrc ? parseTable(audioSrc)[0] : null;
+  const duration = audioRow && Number(audioRow.duration) ? Number(audioRow.duration) : void 0;
+  const audioFile = audioRow?.file && audioRow.file !== "(\u5916\u90E8\u94FE\u63A5)" ? audioRow.file : void 0;
+  const alignment = {};
+  const alignSrc = blockSrc("align").exec(body)?.[1];
+  if (alignSrc) {
+    for (const r of parseTable(alignSrc)) {
+      const pid = String(r.p);
+      alignment[pid] = alignment[pid] || [];
+      alignment[pid].push({
+        start: r.start === "" ? null : Number(r.start),
+        end: r.end === "" ? null : Number(r.end),
+        text: r.text || ""
+      });
+    }
+  }
+  return {
+    type,
+    id: fm.id || "",
+    title: fm.title || "",
+    source: fm.source === "not-provided" ? "not-provided" : fm.source || "",
+    seq: fm.seq || "",
+    createdAt: fm.created || void 0,
+    paragraphs,
+    translations,
+    sentenceTranslations,
+    vocab,
+    quiz,
+    exam,
+    alignment,
+    audioFile,
+    duration
+  };
+}
+function favoritesToMarkdown(items) {
+  return [
+    "# \u751F\u8BCD\u672C",
+    "",
+    "> \u7531\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3\u63D2\u4EF6\u7EF4\u62A4\uFF1B\u624B\u6539\u8868\u683C\u540C\u6837\u751F\u6548\uFF0C\u5220\u884C\u5373\u5220\u9664\u8BCD\u6761\u3002",
+    "",
+    "<!-- elc:fav -->",
+    table(
+      ["word", "phonetic", "meaning", "source", "added"],
+      items.map((f) => [
+        f.word,
+        f.phonetic || "",
+        f.meaning || "",
+        f.articleTitle || f.articleId || "",
+        new Date(f.addedAt || Date.now()).toISOString().slice(0, 10)
+      ])
+    ),
+    "<!-- /elc:fav -->",
+    ""
+  ].join("\n");
+}
+function parseFavorites(text) {
+  const src = blockSrc("fav").exec(text)?.[1];
+  if (!src) return [];
+  return parseTable(src).map((r) => ({
+    key: (r.word || "").toLowerCase(),
+    word: r.word,
+    phonetic: r.phonetic || "",
+    meaning: r.meaning || "",
+    articleTitle: r.source || "",
+    addedAt: Date.parse(r.added) || Date.now()
+  }));
+}
 
-`)}function Nt(g){let e=String(g).replace(/^#\s+.*$/m,"").replace(/^##\s*¶\d+\s*/gm,"").replace(/^>\s*译：.*$/gm,"").replace(/<!--[\s\S]*?-->/g,"").split(/\n{2,}/).map(i=>i.replace(/\s+\n/g,`
-`).trim()).filter(Boolean),s=[];for(let i of e)if(i.length>1200){let n=i.match(/[^.!?]+[.!?]+["'”)]?\s*/g)||[i],r="";for(let a of n)(r+a).length>500?(r&&s.push(r.trim()),r=a):r+=a;r.trim()&&s.push(r.trim())}else s.push(i);return s.map((i,n)=>({id:n+1,label:`\u7B2C ${n+1} \u6BB5`,theme:"",text:i}))}var _=class extends w.Plugin{async onload(){try{let t=require("fs"),s=`${this.app.vault.adapter.getBasePath?this.app.vault.adapter.getBasePath():""}/_elc`;t.existsSync(s)&&t.writeFileSync(`${s}/loaded.txt`,`${new Date().toISOString()} ${this.manifest.version}`)}catch{}await this.loadSettings(),this.audio=null,this.audioSrc=null,this.rate=1,this.library={reading:[],listening:[],loadedAt:0},this.favorites=[],this.registerView(V,t=>new X(t,this)),this.addRibbonIcon("book-open","\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3",()=>this.activateView()),this.addCommand({id:"open-center",name:"\u6253\u5F00\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3",callback:()=>this.activateView()}),this.addCommand({id:"import-material",name:"\u5BFC\u5165\u9605\u8BFB / \u542C\u529B\u6750\u6599",callback:()=>new q(this.app,this,"reading",()=>this.activateView()).open()}),this.addCommand({id:"refresh-library",name:"\u91CD\u65B0\u8BFB\u53D6 Markdown \u6750\u6599",callback:async()=>{await this.loadLibrary(!0),new w.Notice("\u5DF2\u91CD\u65B0\u8BFB\u53D6")}}),this.registerEvent(this.app.vault.on("modify",t=>{(t.path.startsWith(this.base("reading"))||t.path.startsWith(this.base("listening"))||t.basename==="\u751F\u8BCD\u672C")&&(this.library.loadedAt=0)})),this.addSettingTab(new Y(this.app,this)),this.mountNativeSelection()}onunload(){this.nativeTip&&this.nativeTip.remove(),this.nativeTip=null}base(t){let e=(this.settings.dataRoot||"").trim().replace(/^\/+|\/+$/g,"");return e?`${e}/${t}`:t}async getVocabDb(){return this.vocabDb?this.vocabDb:this.vocabLoading?this.vocabLoading:(this.vocabLoading=(async()=>{try{let t=`${this.base("_elc")}/vocab-db.json`,e=this.app.vault.getAbstractFileByPath(t);if(!e)return this.vocabDb={};let s=JSON.parse(await this.app.vault.read(e));return this.vocabMeta={count:s.count||0,built:s.built||"",src:s.src||[]},this.vocabColls=Array.isArray(s.c)?s.c:[],this.vocabDb=s.w||{}}catch(t){return this.logError(t),this.vocabDb={}}finally{this.vocabLoading=null}})(),this.vocabLoading)}decodeEntry(t,e){return{word:t,cefr:e[0]||"",awl:Number(e[1]||0),ipa:e[2]||"",gloss:e[3]||"",colls:String(e[4]||"").split("|").filter(Boolean)}}async lookupWord(t){let e=await this.getVocabDb();for(let s of ot(t))if(e[s])return this.decodeEntry(s,e[s]);return null}async vocabStats(){return await this.getVocabDb(),this.vocabMeta||{count:Object.keys(this.vocabDb||{}).length,built:"",src:[]}}findSentence(t,e){let s=new RegExp(`\\b${String(e).replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&")}`,"i");for(let i of t.paragraphs){let n=i.text.match(s);if(!n)continue;let r=n.index||0,a=Math.max(0,r-90),o=Math.min(i.text.length,r+e.length+90);return i.text.slice(a,o).replace(/\s+/g," ").trim()}return""}async pickCandidates(t,{limit:e=16,exclude:s=new Set,minScore:i=4}={}){let n=await this.getVocabDb();if(!Object.keys(n).length)return[];let r=t.paragraphs.map(h=>h.text).join(`
-`).toLowerCase(),a=r.match(/[a-z][a-z'-]*/g)||[],o=new Map;for(let h of a){let d=null;for(let p of ot(h))if(n[p]){d=p;break}d&&o.set(d,(o.get(d)||0)+1)}let c={A1:0,A2:.5,B1:1.5,B2:3.2,C1:4.8,C2:5.5},u=h=>h>=7?2.4:h>=5?1.9:h>=3?1.4:h>=1?.8:0,l=[];for(let[h,d]of o){if(s.has(h)||h.length<4)continue;let p=this.decodeEntry(h,n[h]),f=p.colls.filter(T=>r.includes(T));if(!(c[p.cefr]>=3.2||p.awl>=4||d>=3&&c[p.cefr]>=1.5&&p.awl>=1))continue;let k=(c[p.cefr]||0)+u(p.awl)+Math.min(f.length,2)*2+Math.min(d,3)*.5;k<i||l.push({word:h,cefr:p.cefr,awl:p.awl,ipa:p.ipa,gloss:p.gloss,colls:p.colls,hits:f,count:d,score:k,category:"word"})}l.sort((h,d)=>d.score-h.score);let v=l.slice(0,e),m=this.vocabColls||[],y=[];for(let h of m)if(h.includes(" ")&&r.includes(h)){let d=h.split(" ")[0],p=n[d]?this.decodeEntry(d,n[d]):null;y.push({word:h,cefr:p?p.cefr:"",awl:p?p.awl:0,ipa:"",gloss:"",colls:[h],hits:[h],count:1,score:5,category:"collocation"})}let b=y.filter(h=>!s.has(h.word)&&!v.some(d=>h.word.includes(d.word)||d.word.includes(h.word))).sort((h,d)=>d.score-h.score).slice(0,4);return[...v,...b]}async aiGlossWords(t,e){if(!t.length||!this.settings.aiKey)return t;let s=t.map(o=>`- ${o.word}\uFF5C\u642D\u914D\u547D\u4E2D\uFF1A${o.hits[0]||"\u65E0"}\uFF5C\u4F8B\u53E5\uFF1A${this.findSentence(e,o.word)}`).join(`
-`),i=["\u4F60\u5728\u505A\u96C5\u601D\u7CBE\u8BFB\u8BCD\u8868\u3002\u53EA\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\uFF1A",'{"items":[{"word":"\u539F\u8BCD","pos":"n./v./adj./phrase","meaning":"\u8BE5\u8BCD\u5728\u672C\u7BC7\u8BED\u5883\u91CC\u7684\u4E2D\u6587\u77ED\u4E49\uFF0C\u226412\u5B57","note":"\u642D\u914D/\u8FD1\u4E49\u66FF\u6362/\u4E3A\u4F55\u662F\u91CD\u70B9\uFF0C\u226440\u5B57"}]}',"\u5FC5\u987B\u8986\u76D6\u6BCF\u4E2A\u7ED9\u5B9A\u8BCD\uFF1Bmeaning \u4E0D\u8981\u6574\u53E5\u89E3\u91CA\uFF0C\u4E0D\u8981\u97F3\u6807\u3002"].join(`
-`),n=await this.aiChat([{role:"system",content:i},{role:"user",content:`\u6807\u9898\uFF1A${e.title}
-\u8BCD\u8868\uFF1A
-${s}`}],.1),r=this.aiParse(n),a=new Map;for(let o of r.items||[]){let c=String(o.word||"").toLowerCase();c&&a.set(c,o)}return t.map(o=>{let c=a.get(o.word)||a.get(o.word.replace(/-/g," "))||null,u=[o.cefr,o.awl?`AWL${o.awl}`:""].filter(Boolean).join("\xB7"),l=o.colls.length?`\u642D\u914D\uFF1A${o.colls.slice(0,2).join(" / ")}`:"";return{...o,pos:c&&c.pos||"",meaning:ct(c&&c.meaning||o.gloss||""),note:[c&&c.note||"",u,l].filter(Boolean).join("\uFF5C").slice(0,90)}})}async activateView(){let{workspace:t}=this.app,e=t.getLeavesOfType(V)[0];e||(e=t.getLeaf("tab"),await e.setViewState({type:V,active:!0})),t.revealLeaf(e)}async loadSettings(){this.settings=Object.assign({},St,await this.loadData())}async saveSettings(){await this.saveData(this.settings)}async loadLibrary(t=!1){if(!t&&this.library.loadedAt&&Date.now()-this.library.loadedAt<5e3)return this.library;let e=this.app.vault.getMarkdownFiles(),s=`${this.base("reading")}/`,i=`${this.base("listening")}/`,n=[],r=[];for(let o of e){if(!o.path.startsWith(s)&&!o.path.startsWith(i))continue;let c=await this.app.vault.cachedRead(o),u;try{u=et(c)}catch(v){console.warn("[elc] \u89E3\u6790\u5931\u8D25",o.path,v);continue}u.id||(u.id=o.basename);let l={...u,path:o.path,mtime:o.stat.mtime};o.path.startsWith(i)?r.push(l):n.push(l)}let a=(o,c)=>{let u=String(o.seq||"").trim(),l=String(c.seq||"").trim();if(u&&l){let v=u.localeCompare(l,void 0,{numeric:!0});if(v)return v}else{if(u)return-1;if(l)return 1}return String(o.title).localeCompare(String(c.title))};return this.library={reading:n.sort(a),listening:r.sort(a),loadedAt:Date.now()},this.library}favPath(){let t=(this.settings.dataRoot||"").trim().replace(/^\/+|\/+$/g,"");return t?`${t}/\u751F\u8BCD\u672C.md`:"\u751F\u8BCD\u672C.md"}async loadFavorites(){let t=this.app.vault.getAbstractFileByPath(this.favPath());return t?(this.favorites=it(await this.app.vault.read(t)),this.favorites):[]}async isFavorite(t){return await this.loadFavorites(),this.favorites.some(e=>e.key===t.toLowerCase())}async toggleFavorite(t,e){await this.loadFavorites();let s=t.word.toLowerCase(),i=this.favorites.findIndex(n=>n.key===s);return i>=0?(this.favorites.splice(i,1),await this.writeFavorites(),!1):(this.favorites.unshift({key:s,word:t.word,phonetic:t.phonetic||"",meaning:t.meaning||"",articleTitle:e||"",addedAt:Date.now()}),await this.writeFavorites(),!0)}async writeFavorites(){let t=this.favPath(),e=st(this.favorites),s=e.slice(e.indexOf("<!-- elc:fav -->"),e.lastIndexOf("<!-- /elc:fav -->")+17),i=this.app.vault.getAbstractFileByPath(t);if(!i){await this.app.vault.create(t,e);return}let n=await this.app.vault.read(i),r=/<!-- elc:fav -->[\s\S]*?<!-- \/elc:fav -->/,a=r.test(n)?n.replace(r,s):`${n.trimEnd()}
+// src/main.js
+var VIEW_TYPE = "elc-center";
+var hasNode = () => {
+  try {
+    return typeof require === "function" && Boolean(require("fs"));
+  } catch (e) {
+    return false;
+  }
+};
+var DEFAULT_SETTINGS = {
+  dataRoot: "",
+  showZh: true,
+  sortOrder: "desc",
+  aiBase: "",
+  aiKey: "",
+  aiModel: "",
+  aiProvider: "",
+  orModels: [],
+  orFetched: 0,
+  asrCmd: "/opt/homebrew/bin/uv run --with openai-whisper python",
+  asrModel: "base.en",
+  skipIntro: true,
+  vocabSayMeaning: false,
+  vocabSayKey: false,
+  vocabSayOrigin: true,
+  scriptAiBase: "https://open.bigmodel.cn/api/paas/v4",
+  scriptAiKey: "",
+  scriptAiModel: "glm-4-flash",
+  ttsCmd: "/opt/homebrew/bin/uv run --with edge-tts python",
+  ttsVoiceZh: "zh-CN-XiaoxiaoNeural",
+  ttsVoiceEn: "en-GB-SoniaNeural",
+  ttsRate: "+0%"
+};
+var REVIEW_INTERVALS = [1, 3, 7, 15, 30, 60];
+var DAY = 864e5;
+var PASS_LINE = 0.8;
+var startOfDay = (ts = Date.now()) => {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+var dayDiff = (later, earlier) => Math.round((startOfDay(later) - startOfDay(earlier)) / DAY);
+var shuffle = (arr) => {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+var seqCmp = (a, b) => {
+  const sa = String(a.seq || "").trim();
+  const sb = String(b.seq || "").trim();
+  if (sa && sb) {
+    const c = sa.localeCompare(sb, void 0, { numeric: true });
+    if (c) return c;
+  } else if (sa) return -1;
+  else if (sb) return 1;
+  return String(a.title).localeCompare(String(b.title));
+};
+var sortItems = (items, order) => {
+  const arr = items.slice().sort(seqCmp);
+  return order === "desc" ? arr.reverse() : arr;
+};
+var stateLabel = (state, rec) => {
+  const due = rec?.dueAt ? fmtDay(rec.dueAt) : "";
+  if (state === "due") return `\u4ECA\u5929\u8BE5\u590D\u4E60 \xB7 \u7B2C ${Number(rec?.level || 0) + 1} \u8F6E`;
+  if (state === "overdue") return `\u903E\u671F ${dayDiff(Date.now(), rec.dueAt)} \u5929`;
+  if (state === "later") return due ? `\u4E0B\u6B21 ${due}` : "\u5DF2\u5B66\u4E60";
+  if (state === "archived") return "\u5DF2\u5F52\u6863";
+  return "\u672A\u5B66\u4E60";
+};
+var fmtDay = (iso) => {
+  if (!iso) return "\u2014";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "\u2014";
+  return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+var parseJsonArray = (text) => {
+  const raw = String(text || "").trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  const tryParse = (s) => {
+    try {
+      return JSON.parse(s);
+    } catch (e) {
+      return null;
+    }
+  };
+  const direct = tryParse(raw);
+  if (direct) return direct;
+  const a = raw.indexOf("[");
+  const b = raw.lastIndexOf("]");
+  if (a >= 0 && b > a) {
+    const hit = tryParse(raw.slice(a, b + 1));
+    if (hit) return hit;
+  }
+  const c = raw.indexOf("{");
+  const d = raw.lastIndexOf("}");
+  if (c >= 0 && d > c) {
+    const obj = tryParse(raw.slice(c, d + 1));
+    if (obj) return obj.items || obj.questions || obj.quiz || [obj];
+  }
+  return null;
+};
+var txt = (node, s) => {
+  if (node) node.textContent = String(s);
+  return node;
+};
+var dis = (node, v) => {
+  if (node) node.disabled = Boolean(v);
+  return node;
+};
+var isHeadingText = (text) => {
+  const t = String(text || "").trim();
+  const words = t.split(/\s+/).filter(Boolean).length;
+  if (words <= 8) return true;
+  return t.length <= 60 && !/[.!?]$/.test(t);
+};
+var PARA_SELECTOR = ".elc-para-text, .elc-sn-text, .elc-para-zh";
+var vocabRow = (entry) => {
+  const cell = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/\n+/g, " ").trim();
+  return `| ${cell(entry.word)} | ${cell(entry.phonetic)} | ${cell(entry.pos)} | ${cell(entry.meaning)} | ${cell(entry.note)} | ${entry.category === "collocation" ? "collocation" : "word"} |`;
+};
+var shortGloss = (s) => {
+  if (!s) return "";
+  const first = String(s).split(/[，。；;：:,]/)[0].trim();
+  const base = first.length >= 2 ? first : String(s).trim();
+  return base.length > 16 ? `${base.slice(0, 16)}\u2026` : base;
+};
+var titleNode = (parent, item, cls) => {
+  const d = parent.createEl("div", { cls });
+  if (item.seq) d.createEl("span", { cls: "elc-seq", text: item.seq });
+  d.createEl("span", { text: item.title });
+  return d;
+};
+var escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var buildVocabRe = (vocab) => {
+  const words = [...new Set((vocab || []).map((v) => v.word).filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (!words.length) return null;
+  return new RegExp(`(?<![A-Za-z])(${words.map(escapeRe).join("|")})(?![A-Za-z])`, "gi");
+};
+function paintVocab(container, text, vocab, onPick) {
+  const re = buildVocabRe(vocab);
+  if (!re) {
+    container.appendChild(document.createTextNode(text));
+    return;
+  }
+  const map = new Map(vocab.map((v) => [String(v.word).toLowerCase(), v]));
+  let last = 0;
+  let m;
+  re.lastIndex = 0;
+  while ((m = re.exec(text)) !== null) {
+    if (!m[0]) {
+      re.lastIndex++;
+      continue;
+    }
+    if (m.index > last) container.appendChild(document.createTextNode(text.slice(last, m.index)));
+    const entry = map.get(m[0].toLowerCase());
+    const span = document.createElement("span");
+    span.className = "elc-vocab-hit";
+    span.textContent = m[0];
+    if (entry?.meaning) span.setAttribute("title", entry.meaning);
+    span.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (entry) onPick(entry);
+    });
+    container.appendChild(span);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) container.appendChild(document.createTextNode(text.slice(last)));
+}
+var POS_ZH = {
+  adj: "\u5F62\u5BB9\u8BCD",
+  adv: "\u526F\u8BCD",
+  n: "\u540D\u8BCD",
+  v: "\u52A8\u8BCD",
+  vt: "\u53CA\u7269\u52A8\u8BCD",
+  vi: "\u4E0D\u53CA\u7269\u52A8\u8BCD",
+  prep: "\u4ECB\u8BCD",
+  conj: "\u8FDE\u8BCD",
+  pron: "\u4EE3\u8BCD",
+  num: "\u6570\u8BCD",
+  art: "\u51A0\u8BCD",
+  phr: "\u77ED\u8BED"
+};
+var ABBR_ZH = {
+  "e.g.": "\u4F8B\u5982",
+  "i.e.": "\u4E5F\u5C31\u662F",
+  "etc.": "\u7B49\u7B49",
+  "esp.": "\u5C24\u5176",
+  "usu.": "\u901A\u5E38",
+  "sb.": "\u67D0\u4EBA",
+  "sb's": "\u67D0\u4EBA\u7684",
+  "sth.": "\u67D0\u7269",
+  "pl.": "\u590D\u6570",
+  "sing.": "\u5355\u6570",
+  cefr: "\u6B27\u6D32\u8BED\u8A00\u5171\u540C\u53C2\u8003\u6846\u67B6",
+  awl: "\u5B66\u672F\u8BCD\u8868",
+  ielts: "\u96C5\u601D",
+  toefl: "\u6258\u798F",
+  "p.": "\u7B2C"
+};
+var speakable = (text) => String(text || "").replace(/\b[A-Z](?:\s+[A-Z]){1,4}\b/g, (m) => m.replace(/\s+/g, "")).replace(/\b(adj|adv|n|v|vt|vi|prep|conj|pron|num|art|phr)\b\.?/gi, (m) => POS_ZH[m.toLowerCase().replace(/\./g, "")] || m).replace(/\b(e\.g|i\.e|etc|esp|usu|pl|sing)\./gi, (m) => ABBR_ZH[m.toLowerCase()] || m).replace(/\bsb's\b/gi, "\u67D0\u4EBA\u7684").replace(/\b(sb|sth)\b\.?/gi, (m) => ABBR_ZH[m.toLowerCase().replace(/\./g, "")] || m).replace(/\b(cefr|awl|ielts|toefl)\b/gi, (m) => ABBR_ZH[m.toLowerCase()] || m).replace(/\[[^\]]*\]/g, "").replace(/\/([^\/\n]{1,40})\//g, (m, inner) => /[ˈˌʃʒθðŋɪʊəɑɔɛɜʌɒæ]/.test(inner) ? "" : m).replace(/[|\\/*_#<>{}~^]/g, "\uFF0C").replace(/[（）()]/g, "\uFF0C").replace(/，{2,}/g, "\uFF0C").replace(/^，|，$/g, "").trim();
+var hashText = (text) => {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+};
+var alignSeq = (it) => {
+  const out = [];
+  for (const p of it.paragraphs || []) {
+    for (const l of it.alignment?.[String(p.id)] || []) {
+      if (Number.isFinite(l.start) && Number.isFinite(l.end)) out.push(l);
+    }
+  }
+  return out.sort((a, b) => a.start - b.start);
+};
+var fmt = (s) => {
+  if (!Number.isFinite(s) || s <= 0) return "00:00";
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+};
+var ScriptModal = class extends import_obsidian.Modal {
+  constructor(app, plugin, items, word = "") {
+    super(app);
+    this.plugin = plugin;
+    const seen = /* @__PURE__ */ new Set();
+    this.items = [];
+    for (const raw of items || []) {
+      const obj = typeof raw === "string" ? { word: raw } : raw;
+      const w = String(obj?.word || "").trim();
+      if (!w || seen.has(w.toLowerCase())) continue;
+      seen.add(w.toLowerCase());
+      this.items.push(obj);
+    }
+    this.items.sort((a, b) => String(a.word).localeCompare(String(b.word)));
+    this.focusWord = word || this.items[0]?.word || "";
+  }
+  async onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("elc-modal");
+    this.modalEl.addClass("elc-modal-wide");
+    contentEl.createEl("div", { cls: "elc-modal-word", text: "\u7F16\u8F91\u6717\u8BFB\u7A3F" });
+    contentEl.createEl("div", {
+      cls: "elc-script-tip",
+      text: "\u8FD9\u91CC\u5C31\u662F\u8BED\u97F3\u5B9E\u9645\u8981\u8BFB\u7684\u6587\u5B57\uFF0C\u53EF\u76F4\u63A5\u6539\u3002\u8BCD\u6027\u5199\u6210\u4E2D\u6587\u5168\u79F0\uFF08\u5F62\u5BB9\u8BCD / \u526F\u8BCD / \u540D\u8BCD / \u52A8\u8BCD\uFF09\uFF0C\u4E0D\u8981\u97F3\u6807\u3001\u62EC\u53F7\u3001\u659C\u6760\uFF1B\u67D0\u6BB5\u7559\u7A7A\u5219\u8DF3\u8FC7\u8BE5\u6BB5\u3002"
+    });
+    if (!this.items.length) {
+      contentEl.createEl("div", { cls: "elc-empty", text: "\u8FD8\u6CA1\u6709\u8BCD\u6761" });
+      return;
+    }
+    const map = await this.plugin.loadVocabScripts();
+    const work = {};
+    const list = contentEl.createEl("div", { cls: "elc-script-list" });
+    for (const it of this.items) {
+      const k = String(it.word).toLowerCase();
+      const v = map[k] || {};
+      const card = list.createEl("div", { cls: "elc-script-item" });
+      const head = card.createEl("div", { cls: "elc-script-head" });
+      head.createEl("span", { cls: "elc-script-word", text: it.word });
+      if (v.local) {
+        head.createEl("span", { cls: "elc-script-badge", text: "\u672C\u5730\u6A21\u677F" });
+      } else if (v.edited) {
+        head.createEl("span", { cls: "elc-script-badge is-edited", text: "\u624B\u6539" });
+      } else if (!v.zh && !v.en && !v.zh2) {
+        head.createEl("span", { cls: "elc-script-badge", text: "\u672A\u751F\u6210 \xB7 \u5DF2\u6309\u91CA\u4E49\u9884\u586B" });
+      }
+      const field = (label, key, rows, ph, fallback) => {
+        const row = card.createEl("div", { cls: "elc-script-row" });
+        row.createEl("span", { cls: "elc-script-k", text: label });
+        const ta = row.createEl("textarea", { cls: "elc-script-area" });
+        ta.rows = rows;
+        ta.placeholder = ph;
+        ta.value = v[key] || fallback || "";
+        return ta;
+      };
+      const zhFallback = it.meaning ? speakable([it.pos, it.meaning].filter(Boolean).join("\uFF0C")) : "";
+      const zh = field("\u8BB2\u89E3", "zh", 2, "\u8FD9\u4E2A\u8BCD\u2026\u2026", zhFallback);
+      const en = field("\u4F8B\u53E5", "en", 2, "\u82F1\u6587\u4F8B\u53E5", "");
+      const zh2 = field("\u8BD1\u6587", "zh2", 1, "\u4F8B\u53E5\u4E2D\u6587\u7FFB\u8BD1", "");
+      work[k] = { zh, en, zh2 };
+      if (String(it.word).toLowerCase() === String(this.focusWord).toLowerCase()) {
+        setTimeout(() => zh.scrollIntoView({ block: "nearest" }), 80);
+      }
+    }
+    const foot = contentEl.createEl("div", { cls: "elc-script-foot" });
+    const save = foot.createEl("button", { cls: "elc-btn elc-btn-primary", text: "\u4FDD\u5B58\u5168\u90E8" });
+    save.onclick = async () => {
+      let n = 0;
+      for (const k of Object.keys(work)) {
+        const val = { zh: work[k].zh.value.trim(), en: work[k].en.value.trim(), zh2: work[k].zh2.value.trim() };
+        if (!val.zh && !val.en && !val.zh2) {
+          delete map[k];
+          continue;
+        }
+        map[k] = Object.assign({}, map[k], val, { edited: true });
+        n++;
+      }
+      await this.plugin.saveVocabScripts(map);
+      new import_obsidian.Notice(`\u5DF2\u4FDD\u5B58 ${n} \u6761\u6717\u8BFB\u7A3F`);
+      this.close();
+    };
+  }
+};
+var WordModal = class extends import_obsidian.Modal {
+  constructor(app, plugin, entry, sourceTitle, article = null, onChanged = null) {
+    super(app);
+    this.plugin = plugin;
+    this.entry = entry;
+    this.sourceTitle = sourceTitle;
+    this.article = article;
+    this.onChanged = onChanged;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("elc-modal");
+    contentEl.createEl("div", { cls: "elc-modal-word", text: this.entry.word });
+    if (this.entry.phonetic) contentEl.createEl("div", { cls: "elc-modal-ipa", text: this.entry.phonetic });
+    const meta = [this.entry.pos, this.entry.meaning].filter(Boolean).join(" \xB7 ");
+    if (meta) contentEl.createEl("div", { cls: "elc-modal-mean", text: meta });
+    if (this.entry.note) contentEl.createEl("div", { cls: "elc-modal-note", text: this.entry.note });
+    const row = contentEl.createEl("div", { cls: "elc-modal-row" });
+    const sounds = row.createEl("div", { cls: "elc-sounds" });
+    const uk = sounds.createEl("button", { cls: "elc-sound", text: "\u82F1\u97F3" });
+    const us = sounds.createEl("button", { cls: "elc-sound", text: "\u7F8E\u97F3" });
+    uk.onclick = () => this.plugin.speak(this.entry.word, 1);
+    us.onclick = () => this.plugin.speak(this.entry.word, 2);
+    const scriptBtn = row.createEl("button", { cls: "elc-btn", text: "\u6717\u8BFB\u7A3F" });
+    scriptBtn.onclick = () => new ScriptModal(this.app, this.plugin, [this.entry], this.entry.word).open();
+    if (this.article) {
+      const editBtn = row.createEl("button", { cls: "elc-btn", text: "\u7F16\u8F91" });
+      editBtn.onclick = () => {
+        this.close();
+        new AddVocabModal(this.app, this.plugin, this.article, this.entry.word, "", this.onChanged, {
+          entry: this.entry,
+          mode: "edit"
+        }).open();
+      };
+      const delBtn = row.createEl("button", { cls: "elc-btn", text: "\u5220\u9664" });
+      let armed = false;
+      delBtn.onclick = async () => {
+        if (!armed) {
+          armed = true;
+          txt(delBtn, "\u786E\u8BA4\u5220\u9664\uFF1F");
+          delBtn.addClass("is-danger");
+          setTimeout(() => {
+            armed = false;
+            if (delBtn.isConnected) {
+              txt(delBtn, "\u5220\u9664");
+              delBtn.removeClass("is-danger");
+            }
+          }, 3e3);
+          return;
+        }
+        try {
+          await this.plugin.deleteVocab(this.article, this.entry.word);
+          new import_obsidian.Notice(`\u5DF2\u5220\u9664\u8BCD\u6761\uFF1A${this.entry.word}`);
+          this.close();
+          if (this.onChanged) await this.onChanged();
+        } catch (e) {
+          new import_obsidian.Notice(`\u5220\u9664\u5931\u8D25\uFF1A${e.message || e}`);
+        }
+      };
+    }
+    const favBtn = row.createEl("button", { cls: "elc-btn", text: "\u6536\u85CF" });
+    const refresh = async () => {
+      const saved = await this.plugin.isFavorite(this.entry.word);
+      txt(favBtn, saved ? "\u5DF2\u6536\u85CF \xB7 \u70B9\u51FB\u79FB\u9664" : "\u6536\u85CF\u5230\u751F\u8BCD\u672C");
+      favBtn.toggleClass("is-on", saved);
+    };
+    refresh();
+    favBtn.onclick = async () => {
+      const added = await this.plugin.toggleFavorite(this.entry, this.sourceTitle);
+      new import_obsidian.Notice(added ? `\u5DF2\u52A0\u5165\u751F\u8BCD\u672C\uFF1A${this.entry.word}` : `\u5DF2\u4ECE\u751F\u8BCD\u672C\u79FB\u9664\uFF1A${this.entry.word}`);
+      refresh();
+    };
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var AddVocabModal = class extends import_obsidian.Modal {
+  constructor(app, plugin, article, word, context, onSaved, opts = {}) {
+    super(app);
+    this.plugin = plugin;
+    this.article = article;
+    this.word = word;
+    this.context = context || "";
+    this.onSaved = onSaved;
+    this.opts = opts || {};
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("elc-import");
+    try {
+      const editEntry = this.opts.entry || null;
+      contentEl.createEl("div", { cls: "elc-modal-word", text: editEntry ? "\u7F16\u8F91\u8BCD\u6761" : "\u6DFB\u52A0\u8BCD\u6761" });
+      const state = {
+        word: editEntry ? editEntry.word : this.word,
+        phonetic: editEntry ? editEntry.phonetic || "" : "",
+        pos: editEntry ? editEntry.pos || "" : "",
+        meaning: editEntry ? editEntry.meaning || "" : "",
+        note: editEntry ? editEntry.note || "" : "",
+        category: editEntry ? editEntry.category || "word" : /\s/.test(this.word.trim()) ? "collocation" : "word"
+      };
+      if (this.context) contentEl.createEl("div", { cls: "elc-import-hint", text: `\u4E0A\u4E0B\u6587\uFF1A${this.context.slice(0, 120)}` });
+      setTimeout(() => autoFetchPhonetic(), 0);
+      let ipaInput = null;
+      let posInput = null;
+      let meanInput = null;
+      let noteInput = null;
+      this._phoneticTried = this._phoneticTried || /* @__PURE__ */ new Set();
+      const autoFetchPhonetic = async () => {
+        const w = state.word;
+        if (!/^[A-Za-z][A-Za-z'-]*$/.test(w) || state.phonetic) return;
+        if (this._phoneticTried.has(w.toLowerCase())) return;
+        this._phoneticTried.add(w.toLowerCase());
+        let ipa = "";
+        try {
+          ipa = await this.plugin.fetchPhonetic(w);
+        } catch (e) {
+        }
+        if (!ipa || state.phonetic || state.word !== w) return;
+        state.phonetic = ipa;
+        if (ipaInput) ipaInput.value = ipa;
+      };
+      new import_obsidian.Setting(contentEl).setName("\u8BCD / \u8BCD\u7EC4").addText((t) => {
+        if (!this.word) setTimeout(() => t.inputEl.focus(), 0);
+        t.setValue(state.word).setPlaceholder("\u5212\u8BCD\u540E\u81EA\u52A8\u5E26\u5165\uFF0C\u4E5F\u53EF\u624B\u8F93").onChange((v) => {
+          state.word = v.trim();
+          if (!state.phonetic) setTimeout(() => autoFetchPhonetic(), 280);
+        });
+      });
+      new import_obsidian.Setting(contentEl).setName("\u97F3\u6807").addText((t) => {
+        ipaInput = t.inputEl;
+        t.setValue(state.phonetic).setPlaceholder("/\u2026/").onChange((v) => state.phonetic = v.trim());
+      }).addButton((b) => {
+        b.setButtonText("\u67E5\u97F3\u6807").onClick(async () => {
+          b.setDisabled(true);
+          const ipa = await this.plugin.fetchPhonetic(state.word, true);
+          b.setDisabled(false);
+          if (!ipa) return new import_obsidian.Notice("\u6CA1\u67E5\u5230\u97F3\u6807\uFF08\u4EC5\u652F\u6301\u5355\u4E2A\u82F1\u6587\u5355\u8BCD\uFF09");
+          state.phonetic = ipa;
+          if (ipaInput) ipaInput.value = ipa;
+        });
+      });
+      new import_obsidian.Setting(contentEl).setName("\u8BCD\u6027").addText((t) => {
+        posInput = t.inputEl;
+        t.setValue(state.pos).setPlaceholder("n. / v. / adj.").onChange((v) => state.pos = v.trim());
+      });
+      new import_obsidian.Setting(contentEl).setName("\u91CA\u4E49").setDesc("\u77ED\u8BED\u7EA7\uFF0C\u226412 \u5B57\uFF0C\u957F\u89E3\u91CA\u5199\u8FDB\u6CE8\u91CA").addText((t) => {
+        meanInput = t.inputEl;
+        t.setValue(state.meaning).setPlaceholder("\u9488\u7078").onChange((v) => state.meaning = v.trim());
+      });
+      new import_obsidian.Setting(contentEl).setName("\u6CE8\u91CA").addTextArea((t) => {
+        noteInput = t.inputEl;
+        t.setValue(state.note).setPlaceholder("\u642D\u914D / \u540C\u4E49\u66FF\u6362 / \u4E3A\u4F55\u91CD\u8981").onChange((v) => state.note = v.trim());
+      });
+      new import_obsidian.Setting(contentEl).setName("\u7C7B\u578B").addDropdown(
+        (d) => d.addOption("word", "\u5355\u8BCD").addOption("collocation", "\u642D\u914D / \u8BCD\u7EC4").setValue(state.category).onChange((v) => state.category = v)
+      );
+      const hasAi = !!this.plugin.settings.aiKey;
+      const status = contentEl.createEl("div", { cls: "elc-import-status", text: "" });
+      const actions = contentEl.createEl("div", { cls: "elc-modal-row" });
+      if (hasAi) {
+        const ai = actions.createEl("button", { cls: "elc-btn", text: "AI \u8865\u91CA\u4E49" });
+        ai.onclick = async () => {
+          dis(ai, true);
+          txt(ai, "\u751F\u6210\u4E2D\u2026");
+          try {
+            const got = await this.plugin.aiFillWord(state.word, this.context, this.article.title);
+            if (got.pos) {
+              state.pos = got.pos;
+              if (posInput) posInput.value = got.pos;
+            }
+            if (got.meaning) {
+              state.meaning = got.meaning;
+              if (meanInput) meanInput.value = got.meaning;
+            }
+            if (got.note) {
+              state.note = got.note;
+              if (noteInput) noteInput.value = got.note;
+            }
+            if (!got.meaning) txt(status, "AI \u6CA1\u7ED9\u51FA\u91CA\u4E49\uFF0C\u53EF\u624B\u586B\u6216\u6362\u4E2A\u4E0A\u4E0B\u6587\u518D\u8BD5");
+            else txt(status, `\u5DF2\u586B\u5165\uFF1A${got.meaning}${got.note ? " \xB7 " + got.note : ""}`);
+          } catch (e) {
+            txt(status, `AI \u5931\u8D25\uFF1A${e.message || e}`);
+          } finally {
+            dis(ai, false);
+            txt(ai, "AI \u8865\u91CA\u4E49");
+          }
+        };
+      }
+      const cancel = actions.createEl("button", { cls: "elc-btn", text: "\u53D6\u6D88" });
+      cancel.onclick = () => this.close();
+      const save = actions.createEl("button", { cls: "elc-btn is-on", text: "\u4FDD\u5B58" });
+      save.onclick = async () => {
+        if (!state.word) return new import_obsidian.Notice("\u5148\u586B\u8BCD\u6216\u8BCD\u7EC4");
+        if (!state.meaning) return new import_obsidian.Notice("\u5148\u586B\u91CA\u4E49");
+        dis(save, true);
+        txt(save, "\u4FDD\u5B58\u4E2D\u2026");
+        try {
+          if (editEntry) {
+            await this.plugin.updateVocab(this.article, state, editEntry.word);
+            new import_obsidian.Notice(`\u5DF2\u66F4\u65B0\u8BCD\u6761\uFF1A${state.word}`);
+            this.close();
+            if (this.onSaved) await this.onSaved();
+            return;
+          }
+          const dup = await this.plugin.hasVocab(this.article, state.word);
+          if (dup) {
+            txt(status, "\u8FD9\u7BC7\u91CC\u5DF2\u7ECF\u6709\u8FD9\u4E2A\u8BCD\u6761\u4E86");
+            dis(save, false);
+            txt(save, "\u4FDD\u5B58");
+            return;
+          }
+          await this.plugin.appendVocab(this.article, state);
+          new import_obsidian.Notice(`\u5DF2\u52A0\u5165\u8BCD\u6761\uFF1A${state.word}`);
+          this.close();
+          if (this.onSaved) await this.onSaved();
+        } catch (e) {
+          this.plugin.logError(e);
+          txt(status, `\u4FDD\u5B58\u5931\u8D25\uFF1A${e.message || e}`);
+          new import_obsidian.Notice(`\u4FDD\u5B58\u5931\u8D25\uFF1A${e.message || e}`);
+          dis(save, false);
+          txt(save, "\u4FDD\u5B58");
+        }
+      };
+    } catch (e) {
+      this.plugin.logError(e);
+      new import_obsidian.Notice(`\u8BCD\u6761\u9762\u677F\u51FA\u9519\uFF1A${e.message || e}`);
+    }
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var ImportModal = class extends import_obsidian.Modal {
+  constructor(app, plugin, kind = "reading", onDone = null) {
+    super(app);
+    this.plugin = plugin;
+    this.kind = kind;
+    this.onDone = onDone;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("elc-import");
+    try {
+      contentEl.createEl("div", { cls: "elc-modal-word", text: "\u5BFC\u5165\u65B0\u6750\u6599" });
+      const state = { type: this.kind, seq: "", title: "", source: "\u5B66\u4E60\u8D44\u6599", audio: "", body: "", ai: !!this.plugin.settings.aiKey };
+      let audioRow = null;
+      let tools = null;
+      const syncType = () => {
+        const listening = state.type === "listening";
+        if (audioRow) audioRow.settingEl.style.display = listening ? "" : "none";
+        if (tools) tools.style.display = listening ? "" : "none";
+        txt(hint, listening ? "\u7EAF\u6587\u672C\u53EF\u76F4\u63A5\u5BFC\u5165\uFF1B\u6709\u97F3\u9891\u6587\u4EF6\u53EF\u586B\u8DEF\u5F84\u3002" : "\u6309\u7A7A\u884C\u5206\u6BB5\uFF0C\u7C98\u8D34\u539F\u6587\u5373\u53EF\u3002");
+      };
+      new import_obsidian.Setting(contentEl).setName("\u7C7B\u578B").addDropdown(
+        (d) => d.addOption("reading", "\u9605\u8BFB").addOption("listening", "\u542C\u529B").setValue(state.type).onChange((v) => {
+          state.type = v;
+          if (!v || v === "reading") state.audio = "";
+          syncType();
+        })
+      );
+      new import_obsidian.Setting(contentEl).setName("\u7F16\u53F7").setDesc("\u5217\u8868\u6309\u5B83\u6392\u5E8F\uFF0C\u4F8B\u5982 4-2-2 \u6216 01\uFF1B\u7559\u7A7A\u5219\u6392\u5230\u6700\u540E").addText((t) => t.setPlaceholder("4-2-2").onChange((v) => state.seq = v.trim()));
+      let titleInput = null;
+      const titleRow = new import_obsidian.Setting(contentEl).setName("\u6807\u9898").setDesc("\u7559\u7A7A\u5219\u7528 AI \u6309\u6B63\u6587\u751F\u6210\uFF1B\u6CA1\u914D\u6A21\u578B\u5C31\u53D6\u9996\u53E5").addText((t) => {
+        titleInput = t.inputEl;
+        t.setPlaceholder("\u4F8B\u5982 The Lost City of Atlantis").onChange((v) => state.title = v.trim());
+      });
+      titleRow.addButton((b) => {
+        b.setButtonText("AI \u751F\u6210").onClick(async () => {
+          const body = state.body.trim();
+          if (!body) return new import_obsidian.Notice("\u5148\u7C98\u8D34\u6B63\u6587");
+          b.setDisabled(true);
+          b.setButtonText("\u751F\u6210\u4E2D\u2026");
+          try {
+            let t = "";
+            try {
+              t = await this.plugin.aiTitle(body);
+            } catch (e) {
+              t = "";
+            }
+            if (!t) t = guessTitle(body);
+            state.title = t;
+            if (titleInput) titleInput.value = t;
+          } finally {
+            b.setDisabled(false);
+            b.setButtonText("AI \u751F\u6210");
+          }
+        });
+      });
+      new import_obsidian.Setting(contentEl).setName("\u6765\u6E90").addText((t) => t.setPlaceholder("\u5B66\u4E60\u8D44\u6599").setValue("\u5B66\u4E60\u8D44\u6599").onChange((v) => state.source = v.trim() || "\u5B66\u4E60\u8D44\u6599"));
+      let audioInput = null;
+      const pickInput = document.createElement("input");
+      pickInput.type = "file";
+      pickInput.accept = "audio/*,.mp3,.m4a,.wav,.ogg,.aac";
+      pickInput.style.display = "none";
+      pickInput.onchange = async () => {
+        const file = pickInput.files && pickInput.files[0];
+        if (!file) return;
+        const hintEl = contentEl.querySelector(".elc-import-hint");
+        try {
+          new import_obsidian.Notice(`\u6B63\u5728\u590D\u5236 ${file.name} \u2026`);
+          const rel = await this.plugin.saveAudioFile(file);
+          state.audio = rel;
+          state.duration = await readAudioDuration(file);
+          if (audioInput) audioInput.value = rel;
+          if (hintEl) hintEl.setText(`\u5DF2\u9009\u4E2D\uFF1A${rel}${state.duration ? ` \xB7 ${Math.floor(state.duration / 60)}:${String(state.duration % 60).padStart(2, "0")}` : ""}`);
+          new import_obsidian.Notice("\u97F3\u9891\u5DF2\u653E\u5165 listening/audio");
+        } catch (e) {
+          new import_obsidian.Notice(`\u590D\u5236\u97F3\u9891\u5931\u8D25\uFF1A${e.message || e}`);
+        } finally {
+          pickInput.value = "";
+        }
+      };
+      contentEl.appendChild(pickInput);
+      audioRow = new import_obsidian.Setting(contentEl).setName("\u97F3\u9891").setDesc("\u70B9\u300C\u9009\u62E9\u6587\u4EF6\u300D\u4ECE\u7535\u8111\u6311\uFF0C\u6216\u624B\u586B\u76F8\u5BF9\u8DEF\u5F84").addText((t) => {
+        audioInput = t.inputEl;
+        t.setPlaceholder("audio/xxx.mp3").onChange((v) => state.audio = v.trim());
+      });
+      audioRow.addButton((b) => {
+        b.setButtonText("\u9009\u62E9\u6587\u4EF6").onClick(() => pickInput.click());
+      });
+      const hint = contentEl.createEl("div", { cls: "elc-import-hint", text: "" });
+      let ta = null;
+      tools = contentEl.createEl("div", { cls: "elc-import-tools" });
+      const fmtBtn = tools.createEl("button", { cls: "elc-btn", text: "\u683C\u5F0F\u5316\u539F\u6587" });
+      fmtBtn.title = "\u53BB\u6389\u9898\u53F7\u3001Qxx \u6807\u8BB0\u3001\u65F6\u95F4\u6233\uFF0C\u6BCF\u4E2A\u6761\u76EE\u5355\u72EC\u6210\u6BB5";
+      fmtBtn.onclick = () => {
+        const before = ta.value.trim();
+        if (!before) return new import_obsidian.Notice("\u5148\u7C98\u8D34\u542C\u529B\u539F\u6587");
+        const after = formatListeningText(before);
+        ta.value = after;
+        state.body = after;
+        new import_obsidian.Notice(`\u5DF2\u683C\u5F0F\u5316\uFF1A${after.split("\n\n").length} \u6BB5`);
+      };
+      ta = contentEl.createEl("textarea", { cls: "elc-import-body" });
+      ta.placeholder = "\u7C98\u8D34\u539F\u6587\uFF0C\u6BB5\u843D\u4E4B\u95F4\u7A7A\u4E00\u884C\u2026";
+      ta.oninput = () => state.body = ta.value;
+      syncType();
+      const aiRow = new import_obsidian.Setting(contentEl).setName("AI \u751F\u6210\u8BD1\u6587").setDesc(this.plugin.settings.aiKey ? "\u7528\u8BBE\u7F6E\u91CC\u914D\u7F6E\u7684\u6A21\u578B\u9010\u6BB5\u5199\u8BD1\u6587" : "\u672A\u914D\u7F6E\u6A21\u578B\uFF1A\u5148\u5728\u8BBE\u7F6E\u91CC\u586B API Key / \u6A21\u578B\uFF0C\u6216\u5148\u53EA\u5BFC\u5165\u539F\u6587").addToggle(
+        (t) => t.setValue(state.ai).setDisabled(!this.plugin.settings.aiKey).onChange((v) => state.ai = v)
+      );
+      aiRow.settingEl.toggleClass("is-disabled", !this.plugin.settings.aiKey);
+      const status = contentEl.createEl("div", { cls: "elc-import-status", text: "" });
+      const actions = contentEl.createEl("div", { cls: "elc-modal-row" });
+      const cancel = actions.createEl("button", { cls: "elc-btn", text: "\u53D6\u6D88" });
+      cancel.onclick = () => this.close();
+      const go = actions.createEl("button", { cls: "elc-btn is-on", text: "\u5BFC\u5165" });
+      go.onclick = async () => {
+        const body = state.body.trim();
+        if (!body) return new import_obsidian.Notice("\u5148\u7C98\u8D34\u6B63\u6587");
+        if (state.ai && !this.plugin.settings.aiKey) return new import_obsidian.Notice("\u8FD8\u6CA1\u914D\u7F6E\u6A21\u578B\uFF0C\u628A AI \u5F00\u5173\u5173\u6389\u518D\u5BFC\u5165");
+        dis(go, true);
+        txt(go, state.ai ? "\u751F\u6210\u4E2D\u2026" : "\u5199\u5165\u4E2D\u2026");
+        try {
+          if (!state.title) {
+            txt(status, "\u751F\u6210\u6807\u9898\u2026");
+            try {
+              state.title = await this.plugin.aiTitle(body);
+            } catch (e) {
+              state.title = "";
+            }
+            if (!state.title) state.title = guessTitle(body);
+            if (titleInput) titleInput.value = state.title;
+          }
+          const paragraphs = splitParagraphs(body);
+          const material = {
+            id: `custom-${Date.now()}`,
+            seq: state.seq,
+            title: state.title,
+            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+            duration: state.duration || 0,
+            source: state.source || "\u5B66\u4E60\u8D44\u6599",
+            created: Date.now(),
+            paragraphs,
+            translations: [],
+            sentenceTranslations: [],
+            vocab: [],
+            quiz: [],
+            alignment: {}
+          };
+          if (state.ai) {
+            this.plugin.currentImportTitle = state.title;
+            await this.plugin.aiRunPipeline(material, {
+              withVocab: false,
+              onProgress: (msg) => txt(status, msg)
+            });
+          }
+          if (state.type === "listening" && state.audio) {
+            try {
+              const renamed = await this.plugin.renameAudio(state.audio, state.title);
+              if (renamed !== state.audio) {
+                state.audio = renamed;
+                if (audioInput) audioInput.value = renamed;
+                contentEl.querySelector(".elc-import-hint")?.setText(`\u97F3\u9891\u5DF2\u6309\u6807\u9898\u91CD\u547D\u540D\uFF1A${renamed}`);
+              }
+            } catch (e) {
+              console.warn("[elc] \u91CD\u547D\u540D\u97F3\u9891\u5931\u8D25", e);
+            }
+          }
+          const path = await this.plugin.writeMaterial(material, state.type, state.audio);
+          new import_obsidian.Notice(`\u5DF2\u5BFC\u5165\uFF1A${path}`);
+          this.close();
+          await this.plugin.loadLibrary(true);
+          if (this.onDone) this.onDone(path);
+        } catch (e) {
+          console.error("[elc] import failed", e);
+          txt(status, `\u5931\u8D25\uFF1A${e.message || e}`);
+          this.plugin.logError(e);
+          new import_obsidian.Notice(`\u5BFC\u5165\u5931\u8D25\uFF1A${e.message || e}`);
+          dis(go, false);
+          txt(go, "\u5BFC\u5165");
+        }
+      };
+    } catch (e) {
+      this.plugin.logError(e);
+      new import_obsidian.Notice(`\u5BFC\u5165\u9762\u677F\u51FA\u9519\uFF1A${e.message || e}`);
+    }
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var AlignModal = class extends import_obsidian.Modal {
+  constructor(app, plugin, material, onDone = null) {
+    super(app);
+    this.plugin = plugin;
+    this.material = material;
+    this.onDone = onDone;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("elc-align");
+    contentEl.createEl("div", { cls: "elc-modal-word", text: "\u81EA\u52A8\u5BF9\u9F50\uFF08whisper\uFF09" });
+    contentEl.createEl("div", {
+      cls: "elc-import-hint",
+      text: "\u9996\u6B21\u8FD0\u884C\u8981\u4E0B\u8F7D whisper \u4F9D\u8D56\u4E0E\u6A21\u578B\uFF08base.en \u2248150MB\uFF09\uFF0C\u53EF\u80FD\u51E0\u5206\u949F\uFF1B\u540C\u4E00\u97F3\u9891\u518D\u6B21\u5BF9\u9F50\u4F1A\u547D\u4E2D\u7F13\u5B58\u3002"
+    });
+    this.logEl = contentEl.createEl("pre", { cls: "elc-align-log" });
+    this.status = contentEl.createEl("div", { cls: "elc-import-status", text: "\u51C6\u5907\u4E2D\u2026" });
+    const row = contentEl.createEl("div", { cls: "elc-modal-row" });
+    this.btn = row.createEl("button", { cls: "elc-btn is-danger", text: "\u505C\u6B62" });
+    this.btn.onclick = () => {
+      if (this.running) this.stop();
+      else this.close();
+    };
+    this.start();
+  }
+  log(line) {
+    this.logEl.textContent += `${line}
+`;
+    this.logEl.scrollTop = this.logEl.scrollHeight;
+  }
+  async start() {
+    this.running = true;
+    txt(this.status, "\u8FD0\u884C\u4E2D\u2026");
+    try {
+      const r = await this.plugin.runAlignment(this.material, {
+        onLog: (l) => this.log(l),
+        onChild: (c) => this.child = c
+      });
+      txt(this.status, `\u5B8C\u6210\uFF1A${r.aligned}/${r.total} \u53E5\u5DF2\u5BF9\u9F50`);
+      this.log(`done: ${r.aligned}/${r.total}`);
+      this.running = false;
+      txt(this.btn, "\u5173\u95ED");
+      this.btn.removeClass("is-danger");
+      if (this.onDone) await this.onDone();
+    } catch (e) {
+      this.running = false;
+      txt(this.status, `\u5931\u8D25\uFF1A${e.message}`);
+      this.log(`! ${e.message}`);
+      txt(this.btn, "\u5173\u95ED");
+      this.btn.removeClass("is-danger");
+      new import_obsidian.Notice(`\u5BF9\u9F50\u5931\u8D25\uFF1A${e.message}`);
+      this.plugin.logError(e);
+    }
+  }
+  stop() {
+    try {
+      if (this.child) this.child.kill("SIGTERM");
+    } catch (e) {
+    }
+    txt(this.status, "\u5DF2\u505C\u6B62");
+    this.running = false;
+  }
+  onClose() {
+    if (this.running) this.stop();
+    this.contentEl.empty();
+  }
+};
+var guessTitle = (text) => {
+  const flat = String(text || "").replace(/\s+/g, " ").trim();
+  if (!flat) return "\u672A\u547D\u540D\u6750\u6599";
+  const first = flat.split(/(?<=[.!?。！？])\s*/)[0] || flat;
+  const cut = first.length > 34 ? first.slice(0, 34).trim() : first;
+  return cut.replace(/[，,、;；:：]+$/, "") || "\u672A\u547D\u540D\u6750\u6599";
+};
+var readAudioDuration = (file) => new Promise((resolve) => {
+  const url = URL.createObjectURL(file);
+  const a = new Audio();
+  a.preload = "metadata";
+  const done = (v) => {
+    URL.revokeObjectURL(url);
+    resolve(v);
+  };
+  a.onloadedmetadata = () => done(Number.isFinite(a.duration) ? Math.round(a.duration) : 0);
+  a.onerror = () => done(0);
+  a.src = url;
+});
+function formatListeningText(raw) {
+  let s = String(raw || "").replace(/\r\n?/g, "\n");
+  s = s.replace(/^[ \t]*-{3,}[ \t]*$/gm, "");
+  s = s.replace(/^[ \t]*(\d{1,3})[.、)．][ \t]*$/gm, "\n");
+  s = s.replace(/^[ \t]*(\d{1,3})[.、)．][ \t]+/gm, "\n");
+  s = s.replace(/^[ \t]*\[?\d{1,2}:\d{2}(?::\d{2})?\]?[ \t]*/gm, "\n");
+  s = s.replace(/[（(]?[ \t]*Q[ \t]*\d{1,3}[ \t]*[)）]?(?:[ \t]*[、,，/][ \t]*Q[ \t]*\d{1,3}[ \t]*[)）]?)*/g, " ");
+  s = s.replace(/([A-Za-z])[ \t]+-[ \t]*([A-Za-z])/g, "$1-$2");
+  const blocks = s.split(/\n{2,}/).map(
+    (b) => b.split("\n").map((l) => l.trim()).filter(Boolean).join(" ").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+([,.!?;:，。！？；：”’])/g, "$1").trim()
+  ).filter(Boolean);
+  return blocks.join("\n\n");
+}
+function splitParagraphs(body) {
+  const cleaned = String(body).replace(/^#\s+.*$/m, "").replace(/^##\s*¶\d+\s*/gm, "").replace(/^>\s*译：.*$/gm, "").replace(/<!--[\s\S]*?-->/g, "");
+  const chunks = cleaned.split(/\n{2,}/).map((s) => s.replace(/\s+\n/g, "\n").trim()).filter(Boolean);
+  const out = [];
+  for (const c of chunks) {
+    if (c.length > 1200) {
+      const parts = c.match(/[^.!?]+[.!?]+["'”)]?\s*/g) || [c];
+      let buf = "";
+      for (const s of parts) {
+        if ((buf + s).length > 500) {
+          if (buf) out.push(buf.trim());
+          buf = s;
+        } else buf += s;
+      }
+      if (buf.trim()) out.push(buf.trim());
+    } else out.push(c);
+  }
+  return out.map((text, i) => ({ id: i + 1, label: `\u7B2C ${i + 1} \u6BB5`, theme: "", text }));
+}
+var ElcPlugin = class extends import_obsidian.Plugin {
+  async onload() {
+    try {
+      const fs = require("fs");
+      const base = this.app.vault.adapter.getBasePath ? this.app.vault.adapter.getBasePath() : "";
+      const dir = `${base}/_elc`;
+      if (fs.existsSync(dir)) fs.writeFileSync(`${dir}/loaded.txt`, `${(/* @__PURE__ */ new Date()).toISOString()} ${this.manifest.version}`);
+    } catch (e) {
+    }
+    await this.loadSettings();
+    this.audio = null;
+    this.audioSrc = null;
+    this.rate = 1;
+    this.library = { reading: [], listening: [], loadedAt: 0 };
+    this.favorites = [];
+    this.progress = null;
+    this.registerView(VIEW_TYPE, (leaf) => new ElcView(leaf, this));
+    this.addRibbonIcon("book-open", "\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3", () => this.activateView());
+    this.addCommand({ id: "open-center", name: "\u6253\u5F00\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3", callback: () => this.activateView() });
+    this.addCommand({
+      id: "import-material",
+      name: "\u5BFC\u5165\u9605\u8BFB / \u542C\u529B\u6750\u6599",
+      callback: () => new ImportModal(this.app, this, "reading", () => this.activateView()).open()
+    });
+    this.addCommand({
+      id: "refresh-library",
+      name: "\u91CD\u65B0\u8BFB\u53D6 Markdown \u6750\u6599",
+      callback: async () => {
+        await this.loadLibrary(true);
+        new import_obsidian.Notice("\u5DF2\u91CD\u65B0\u8BFB\u53D6");
+      }
+    });
+    this.registerEvent(
+      this.app.vault.on("modify", (file) => {
+        if (file.path.startsWith(this.base("reading")) || file.path.startsWith(this.base("listening")) || file.basename === "\u751F\u8BCD\u672C") {
+          this.library.loadedAt = 0;
+        }
+      })
+    );
+    this.addSettingTab(new ElcSettingTab(this.app, this));
+    this.mountNativeSelection();
+  }
+  onunload() {
+    if (this.nativeTip) this.nativeTip.remove();
+    this.nativeTip = null;
+  }
+  base(sub) {
+    const root = (this.settings.dataRoot || "").trim().replace(/^\/+|\/+$/g, "");
+    return root ? `${root}/${sub}` : sub;
+  }
+  async activateView() {
+    const { workspace } = this.app;
+    let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
+    if (!leaf) {
+      leaf = workspace.getLeaf("tab");
+      await leaf.setViewState({ type: VIEW_TYPE, active: true });
+    }
+    workspace.revealLeaf(leaf);
+  }
+  async loadSettings() {
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+  }
+  async saveSettings() {
+    await this.saveData(this.settings);
+  }
+  /* ---------------- 学习进度 / 复习 ---------------- */
+  progressPath() {
+    return `${this.base("_elc")}/progress.json`;
+  }
+  reviewLogPath() {
+    return `${this.base("_elc")}/review-log.jsonl`;
+  }
+  async loadProgress(force = false) {
+    if (!force && this.progress) return this.progress;
+    let data = { version: 1, items: {} };
+    try {
+      const p = this.progressPath();
+      if (await this.app.vault.adapter.exists(p)) {
+        const j = JSON.parse(await this.app.vault.adapter.read(p));
+        if (j && j.items) data = j;
+      }
+    } catch (e) {
+      console.warn("[elc] \u8FDB\u5EA6\u6587\u4EF6\u8BFB\u53D6\u5931\u8D25", e);
+    }
+    this.progress = data;
+    return data;
+  }
+  async saveProgress() {
+    await this.ensureDir(this.base("_elc"));
+    await this.app.vault.adapter.write(
+      this.progressPath(),
+      JSON.stringify(this.progress || { version: 1, items: {} }, null, 1)
+    );
+  }
+  progressKey(item) {
+    return String(item.seq || item.path || item.id || item.title || "");
+  }
+  async progressOf(item) {
+    const data = await this.loadProgress();
+    const key = this.progressKey(item);
+    return { key, status: "new", level: 0, ...data.items[key] || {} };
+  }
+  // new | due | overdue | later | archived
+  reviewState(rec) {
+    if (!rec || !rec.status || rec.status === "new") return "new";
+    if (rec.status === "archived") return "archived";
+    if (!rec.dueAt) return "later";
+    const diff = dayDiff(Date.now(), rec.dueAt);
+    if (diff > 0) return "overdue";
+    if (diff === 0) return "due";
+    return "later";
+  }
+  async updateProgress(item, patch) {
+    const data = await this.loadProgress();
+    const key = this.progressKey(item);
+    const prev = data.items[key] || {};
+    data.items[key] = {
+      ...prev,
+      ...patch,
+      key,
+      path: item.path,
+      title: item.title,
+      type: item.type || "reading",
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    await this.saveProgress();
+    return data.items[key];
+  }
+  async setLearned(item, on = true) {
+    const rec = await this.progressOf(item);
+    if (!on) {
+      return this.updateProgress(item, { status: "new", level: 0, dueAt: null, learnedAt: null, lastAt: null });
+    }
+    const level = rec.status === "new" ? 0 : Number(rec.level || 0);
+    return this.updateProgress(item, {
+      status: rec.status === "archived" ? "archived" : "learned",
+      learnedAt: rec.learnedAt || (/* @__PURE__ */ new Date()).toISOString(),
+      level,
+      lapses: Number(rec.lapses || 0),
+      rounds: Number(rec.rounds || 0),
+      wrong: rec.wrong || [],
+      dueAt: new Date(Date.now() + (REVIEW_INTERVALS[Math.min(level, REVIEW_INTERVALS.length - 1)] || 1) * DAY).toISOString()
+    });
+  }
+  async finishRound(item, { total, correct, wrong = [] }) {
+    const rec = await this.progressOf(item);
+    const prevLevel = Number(rec.level || 0);
+    const pass = total > 0 && correct / total >= PASS_LINE;
+    const level = pass ? Math.min(REVIEW_INTERVALS.length, prevLevel + 1) : Math.max(0, prevLevel - 1);
+    const archived = pass && level >= REVIEW_INTERVALS.length;
+    const dueAt = archived ? null : new Date(Date.now() + (REVIEW_INTERVALS[Math.min(level, REVIEW_INTERVALS.length - 1)] || 1) * DAY).toISOString();
+    await this.updateProgress(item, {
+      status: archived ? "archived" : "reviewing",
+      level,
+      dueAt,
+      lastAt: (/* @__PURE__ */ new Date()).toISOString(),
+      lastScore: total ? Math.round(correct / total * 100) : 0,
+      lapses: Number(rec.lapses || 0) + (pass ? 0 : 1),
+      rounds: Number(rec.rounds || 0) + 1,
+      wrong: wrong.slice(0, 20)
+    });
+    await this.appendReviewLog({
+      at: (/* @__PURE__ */ new Date()).toISOString(),
+      key: this.progressKey(item),
+      title: item.title,
+      type: item.type,
+      total,
+      correct
+    });
+    await this.appendDailyReview({ item, total, correct, pass, level, dueAt, wrong });
+    return { level, prevLevel, pass, archived, dueAt };
+  }
+  async appendDailyReview({ item, total, correct, pass, level, dueAt, wrong = [] }) {
+    try {
+      const now = /* @__PURE__ */ new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const day = `${ym}-${String(now.getDate()).padStart(2, "0")}`;
+      const dir = `${this.base("\u590D\u4E60")}/${ym}`;
+      const file = `${dir}/${day}.md`;
+      await this.ensureDir(dir);
+      let text = "";
+      if (await this.app.vault.adapter.exists(file)) text = await this.app.vault.adapter.read(file);
+      if (!text.trim()) text = `# ${day} \u590D\u4E60\u8BB0\u5F55
 
-${s}
-`;await this.app.vault.modify(i,a)}async fetchPhonetic(t,e=!1){let s=String(t||"").trim();if(!/^[A-Za-z][A-Za-z'-]*$/.test(s))return"";this.phoneticCache=this.phoneticCache||{};let i=s.toLowerCase();if(!e&&i in this.phoneticCache)return this.phoneticCache[i];try{let n=await(0,w.requestUrl)({url:`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(s.toLowerCase())}`,throw:!1});if(n.status>=400)return"";let r=n.json;if(!Array.isArray(r))return"";for(let a of r){for(let o of a.phonetics||[])if(o.text)return this.phoneticCache[i]=o.text,o.text;if(a.phonetic)return this.phoneticCache[i]=a.phonetic,a.phonetic}this.phoneticCache[i]=""}catch{}return""}async hasVocab(t,e){let s=await this.loadLibrary(!0),i=[...s.reading,...s.listening].find(r=>r.path===t.path),n=String(e||"").trim().toLowerCase();return!!i&&i.vocab.some(r=>String(r.word).toLowerCase()===n)}async appendVocab(t,e){let s=this.app.vault.getAbstractFileByPath(t.path);if(!s)throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A${t.path}`);let i=at(e),n=await this.app.vault.read(s),r=/<!-- elc:vocab -->[\s\S]*?<!-- \/elc:vocab -->/,a;if(r.test(n)){let c=n.match(r)[0].split(`
-`);c.splice(c.length-1,0,i),a=n.replace(r,c.join(`
-`))}else a=`${n.trimEnd()}
+> \u7531\u63D2\u4EF6\u81EA\u52A8\u8FFD\u52A0\uFF0C\u4E00\u5929\u4E00\u7BC7\u3002
+`;
+      const head = `## ${item.seq ? `${item.seq} \xB7 ` : ""}${item.title}`;
+      const score = total ? Math.round(correct / total * 100) : 0;
+      const line = `- ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")} \xB7 ${correct}/${total} \xB7 ${score} \u5206 \xB7 ${pass ? "\u901A\u8FC7" : "\u672A\u8FC7"}\uFF08\u7B2C ${level + 1} \u7EA7\uFF09${dueAt ? ` \xB7 \u4E0B\u6B21 ${fmtDay(dueAt)}` : " \xB7 \u5DF2\u5F52\u6863"}`;
+      const wrongLine = wrong.length ? [`- \u9519\u8BCD\uFF1A${[...new Set(wrong)].join("\u3001")}`] : [];
+      text = `${text.replace(/\s*$/, "")}
+
+${head}
+
+${[line, ...wrongLine].join("\n")}
+`;
+      await this.app.vault.adapter.write(file, text);
+    } catch (e) {
+      console.warn("[elc] \u590D\u4E60\u5F52\u6863\u5199\u5165\u5931\u8D25", e);
+    }
+  }
+  async appendReviewLog(entry) {
+    try {
+      const p = this.reviewLogPath();
+      await this.ensureDir(this.base("_elc"));
+      let prev = "";
+      if (await this.app.vault.adapter.exists(p)) prev = await this.app.vault.adapter.read(p);
+      await this.app.vault.adapter.write(p, `${prev}${JSON.stringify(entry)}
+`);
+    } catch (e) {
+      console.warn("[elc] \u590D\u4E60\u65E5\u5FD7\u5199\u5165\u5931\u8D25", e);
+    }
+  }
+  async readReviewLog() {
+    try {
+      const p = this.reviewLogPath();
+      if (!await this.app.vault.adapter.exists(p)) return [];
+      return (await this.app.vault.adapter.read(p)).split("\n").filter(Boolean).map((l) => {
+        try {
+          return JSON.parse(l);
+        } catch (e) {
+          return null;
+        }
+      }).filter(Boolean);
+    } catch (e) {
+      return [];
+    }
+  }
+  async reviewQueue() {
+    const lib = await this.loadLibrary();
+    const data = await this.loadProgress();
+    const out = { due: [], later: [], archived: [], fresh: [] };
+    for (const it of [...lib.reading, ...lib.listening]) {
+      const rec = data.items[this.progressKey(it)];
+      const state = this.reviewState(rec);
+      const row = { item: it, rec: rec || { status: "new" }, state };
+      if (state === "new") out.fresh.push(row);
+      else if (state === "archived") out.archived.push(row);
+      else if (state === "due" || state === "overdue") out.due.push(row);
+      else out.later.push(row);
+    }
+    const byDue = (a, b) => String(a.rec.dueAt || "").localeCompare(String(b.rec.dueAt || ""));
+    out.due.sort(byDue);
+    out.later.sort(byDue);
+    return out;
+  }
+  /* ---------------- 出题 ---------------- */
+  async saveQuiz(item, quiz) {
+    item.quiz = quiz;
+    const esc = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
+    const rows = quiz.map((q) => [
+      q.id || "",
+      q.type === "tf" ? "tf" : "mc",
+      esc(q.question),
+      (q.options || []).map(esc).join(" / "),
+      esc(q.answer),
+      esc(q.quote || ""),
+      esc(q.analysis || "")
+    ]);
+    const block = [
+      "<!-- elc:quiz -->",
+      "| id | type | question | options | answer | quote | analysis |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      ...rows.map((r) => `| ${r.join(" | ")} |`),
+      "<!-- /elc:quiz -->"
+    ].join("\n");
+    let text = await this.app.vault.adapter.read(item.path);
+    const re = /<!-- elc:quiz -->[\s\S]*?<!-- \/elc:quiz -->/;
+    text = re.test(text) ? text.replace(re, block) : `${text.replace(/\s*$/, "")}
+
+${block}
+`;
+    await this.app.vault.adapter.write(item.path, text);
+    this.library.loadedAt = 0;
+  }
+  async aiQuiz(item, n = 8) {
+    const body = item.paragraphs.map((p) => `[\xB6${p.id}] ${p.text}`).join("\n\n").slice(0, 7e3);
+    const words = (item.vocab || []).slice(0, 40).map((v) => `${v.word}${v.pos ? ` (${v.pos})` : ""}: ${v.meaning || ""}`).join("\n");
+    const sys = [
+      "\u4F60\u5728\u7ED9\u96C5\u601D\u5B66\u4E60\u6750\u6599\u51FA\u590D\u4E60\u9898\u3002\u53EA\u8F93\u51FA JSON \u6570\u7EC4\uFF0C\u4E0D\u8981 Markdown \u4EE3\u7801\u5757\u3001\u4E0D\u8981\u89E3\u91CA\u3002",
+      '\u5355\u9009\u9898\uFF1A{"type":"mc","question":"\u9898\u5E72","options":["\u9009\u98791","\u9009\u98792","\u9009\u98793","\u9009\u98794"],"answer":"A","quote":"\u539F\u6587\u4F9D\u636E\u539F\u53E5","analysis":"\u4E00\u53E5\u89E3\u6790"}',
+      '\u5224\u65AD\u9898\uFF1A{"type":"tf","question":"\u5224\u65AD\u9898\u5E72","options":["T","F"],"answer":"T","quote":"\u539F\u6587\u4F9D\u636E\u539F\u53E5","analysis":"\u4E00\u53E5\u89E3\u6790"}',
+      '\u786C\u6027\u8981\u6C42\uFF1Amc \u6070\u597D 4 \u4E2A\u9009\u9879\u4E14\u53EA\u6709\u4E00\u4E2A\u6B63\u786E\uFF1Btf \u7684 options \u5FC5\u987B\u662F ["T","F"]\uFF0Canswer \u53EA\u80FD\u662F T \u6216 F\uFF1B',
+      "answer \u5B57\u6BCD\u8981\u5206\u6563\uFF08A/B/C/D \u8F6E\u6D41\u7528\uFF09\uFF1Bquote \u5FC5\u987B\u9010\u5B57\u53D6\u81EA\u539F\u6587\uFF1B\u4E0D\u8981\u51FA\u4E0E\u6587\u7AE0\u65E0\u5173\u7684\u5E38\u8BC6\u9898\u3002",
+      "\u9898\u5E72\u4E0E\u9009\u9879\u8BED\u8A00\u7EDF\u4E00\uFF1B\u82F1\u6587\u6587\u7AE0\u9ED8\u8BA4\u82F1\u6587\u9898\u5E72\uFF0C\u4E5F\u53EF\u4E2D\u6587\u9898\u5E72 + \u82F1\u6587\u9009\u9879\uFF0C\u4F46\u4E00\u7BC7\u91CC\u4E0D\u8981\u6DF7\u3002"
+    ].join("\n");
+    const user = `\u6587\u7AE0\uFF1A${item.title}
+
+\u6B63\u6587\uFF1A
+${body}
+
+\u672C\u7BC7\u8BCD\u6761\uFF08\u4F18\u5148\u56F4\u7ED5\u8FD9\u4E9B\u51FA\u9898\uFF0C\u8003\u8BCD\u4E49\u4E0E\u642D\u914D\uFF09\uFF1A
+${words || "\uFF08\u6682\u65E0\uFF09"}
+
+\u4E00\u5171\u51FA ${n} \u9898\uFF1Amc ${Math.ceil(n / 2)} \u9898\u3001tf ${Math.floor(n / 2)} \u9898\u3002`;
+    const raw = await this.aiChat(
+      [
+        { role: "system", content: sys },
+        { role: "user", content: user }
+      ],
+      0.4,
+      this.scriptAiCfg()
+    );
+    const arr = parseJsonArray(raw);
+    if (!Array.isArray(arr)) throw new Error(`\u6A21\u578B\u6CA1\u8FD4\u56DE\u9898\u76EE\u6570\u7EC4\uFF1A${String(raw).slice(0, 60)}`);
+    const letters = ["A", "B", "C", "D"];
+    return arr.map((q, i) => {
+      const type = q.type === "tf" ? "tf" : "mc";
+      let options = Array.isArray(q.options) ? q.options.map((o) => String(o).trim()).filter(Boolean) : [];
+      let answer = String(q.answer || "").trim();
+      if (type === "tf") {
+        options = ["T", "F"];
+        const v = answer.toUpperCase();
+        answer = /^(T|TRUE|对|正确)$/.test(v) ? "T" : "F";
+        if (!/^(T|F)$/.test(answer)) return null;
+      } else {
+        if (options.length !== 4) return null;
+        if (!letters.includes(answer.toUpperCase())) {
+          const idx = options.findIndex((o) => o === answer);
+          if (idx < 0) return null;
+          answer = letters[idx];
+        } else answer = answer.toUpperCase();
+      }
+      const question = String(q.question || "").trim();
+      if (!question) return null;
+      return {
+        id: `q${i + 1}`,
+        type,
+        question,
+        options,
+        answer,
+        quote: String(q.quote || "").trim(),
+        analysis: String(q.analysis || "").trim()
+      };
+    }).filter(Boolean).slice(0, n);
+  }
+  // AI 不可用时的兜底：纯词义四选一，保证复习不中断
+  localQuiz(item, n = 8) {
+    const pool = (item.vocab || []).filter((v) => v.word && v.meaning);
+    pool.sort((a, b) => (a.word.includes(" ") ? 1 : 0) - (b.word.includes(" ") ? 1 : 0));
+    const gloss = (v) => String(v.meaning || "").split(/[；;，,]/)[0].trim();
+    const all = pool.map(gloss).filter(Boolean);
+    const out = [];
+    for (const v of shuffle(pool)) {
+      if (out.length >= n) break;
+      const right = gloss(v);
+      const others = shuffle([...new Set(all.filter((m) => m && m !== right))]).slice(0, 3);
+      if (!right || others.length < 3) continue;
+      const opts = shuffle([right, ...others]);
+      const sentence = (item.paragraphs || []).flatMap((p) => String(p.text).split("\n")).find((s) => new RegExp(`\\b${v.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(s));
+      out.push({
+        id: `q${out.length + 1}`,
+        type: "mc",
+        question: `\u201C${v.word}\u201D \u7684\u610F\u601D\u662F\uFF1F`,
+        options: opts,
+        answer: String.fromCharCode(65 + opts.indexOf(right)),
+        quote: sentence || "",
+        analysis: `${v.word} ${v.pos || ""} ${right}`
+      });
+    }
+    return out;
+  }
+  async ensureQuiz(item, n = 8) {
+    if ((item.quiz || []).length >= 4) return { quiz: item.quiz.slice(0, n), from: "cache" };
+    let quiz = [];
+    let why = "";
+    try {
+      quiz = await this.aiQuiz(item, n);
+    } catch (e) {
+      why = String(e?.message || e);
+    }
+    if (quiz.length >= 4) {
+      await this.saveQuiz(item, quiz);
+      return { quiz, from: "ai" };
+    }
+    const local = this.localQuiz(item, n);
+    return { quiz: local, from: "local", why: why || (local.length ? "" : "\u8BCD\u6761\u592A\u5C11\uFF0C\u51FA\u4E0D\u4E86\u9898") };
+  }
+  async loadLibrary(force = false) {
+    if (!force && this.library.loadedAt && Date.now() - this.library.loadedAt < 5e3) return this.library;
+    const files = this.app.vault.getMarkdownFiles();
+    const readingBase = `${this.base("reading")}/`;
+    const listeningBase = `${this.base("listening")}/`;
+    const reading = [];
+    const listening = [];
+    for (const f of files) {
+      if (!f.path.startsWith(readingBase) && !f.path.startsWith(listeningBase)) continue;
+      const text = await this.app.vault.cachedRead(f);
+      let d;
+      try {
+        d = parseMarkdown(text);
+      } catch (e) {
+        console.warn("[elc] \u89E3\u6790\u5931\u8D25", f.path, e);
+        continue;
+      }
+      if (!d.id) d.id = f.basename;
+      const item = { ...d, path: f.path, mtime: f.stat.mtime };
+      if (f.path.startsWith(listeningBase)) listening.push(item);
+      else reading.push(item);
+    }
+    this.library = { reading: reading.sort(seqCmp), listening: listening.sort(seqCmp), loadedAt: Date.now() };
+    return this.library;
+  }
+  favPath() {
+    const root = (this.settings.dataRoot || "").trim().replace(/^\/+|\/+$/g, "");
+    return root ? `${root}/\u751F\u8BCD\u672C.md` : "\u751F\u8BCD\u672C.md";
+  }
+  async loadFavorites() {
+    const file = this.app.vault.getAbstractFileByPath(this.favPath());
+    if (!file) return [];
+    this.favorites = parseFavorites(await this.app.vault.read(file));
+    return this.favorites;
+  }
+  async isFavorite(word) {
+    await this.loadFavorites();
+    return this.favorites.some((f) => f.key === word.toLowerCase());
+  }
+  async toggleFavorite(entry, sourceTitle) {
+    await this.loadFavorites();
+    const key = entry.word.toLowerCase();
+    const idx = this.favorites.findIndex((f) => f.key === key);
+    if (idx >= 0) {
+      this.favorites.splice(idx, 1);
+      await this.writeFavorites();
+      return false;
+    }
+    this.favorites.unshift({
+      key,
+      word: entry.word,
+      phonetic: entry.phonetic || "",
+      meaning: entry.meaning || "",
+      articleTitle: sourceTitle || "",
+      addedAt: Date.now()
+    });
+    await this.writeFavorites();
+    return true;
+  }
+  async writeFavorites() {
+    const path = this.favPath();
+    const generated = favoritesToMarkdown(this.favorites);
+    const block = generated.slice(generated.indexOf("<!-- elc:fav -->"), generated.lastIndexOf("<!-- /elc:fav -->") + "<!-- /elc:fav -->".length);
+    const existing = this.app.vault.getAbstractFileByPath(path);
+    if (!existing) {
+      await this.app.vault.create(path, generated);
+      return;
+    }
+    const text = await this.app.vault.read(existing);
+    const re = /<!-- elc:fav -->[\s\S]*?<!-- \/elc:fav -->/;
+    const next = re.test(text) ? text.replace(re, block) : `${text.trimEnd()}
+
+${block}
+`;
+    await this.app.vault.modify(existing, next);
+  }
+  async fetchPhonetic(word, force = false) {
+    const w = String(word || "").trim();
+    if (!/^[A-Za-z][A-Za-z'-]*$/.test(w)) return "";
+    this.phoneticCache = this.phoneticCache || {};
+    const key = w.toLowerCase();
+    if (!force && key in this.phoneticCache) return this.phoneticCache[key];
+    try {
+      const res = await (0, import_obsidian.requestUrl)({
+        url: `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w.toLowerCase())}`,
+        throw: false
+      });
+      if (res.status >= 400) return "";
+      const arr = res.json;
+      if (!Array.isArray(arr)) return "";
+      for (const entry of arr) {
+        for (const p of entry.phonetics || []) {
+          if (p.text) {
+            this.phoneticCache[key] = p.text;
+            return p.text;
+          }
+        }
+        if (entry.phonetic) {
+          this.phoneticCache[key] = entry.phonetic;
+          return entry.phonetic;
+        }
+      }
+      this.phoneticCache[key] = "";
+    } catch (e) {
+    }
+    return "";
+  }
+  async hasVocab(article, word) {
+    const lib = await this.loadLibrary(true);
+    const hit = [...lib.reading, ...lib.listening].find((a) => a.path === article.path);
+    const w = String(word || "").trim().toLowerCase();
+    return !!hit && hit.vocab.some((v) => String(v.word).toLowerCase() === w);
+  }
+  async appendVocab(article, entry) {
+    const file = this.app.vault.getAbstractFileByPath(article.path);
+    if (!file) throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A${article.path}`);
+    const row = vocabRow(entry);
+    const text = await this.app.vault.read(file);
+    const re = /<!-- elc:vocab -->[\s\S]*?<!-- \/elc:vocab -->/;
+    let next;
+    if (re.test(text)) {
+      const block = text.match(re)[0];
+      const lines = block.split("\n");
+      lines.splice(lines.length - 1, 0, row);
+      next = text.replace(re, lines.join("\n"));
+    } else {
+      const head = "| word | phonetic | pos | meaning | note | category |\n| --- | --- | --- | --- | --- | --- |";
+      next = `${text.trimEnd()}
 
 <!-- elc:vocab -->
-| word | phonetic | pos | meaning | note | category |
-| --- | --- | --- | --- | --- | --- |
-${i}
+${head}
+${row}
 <!-- /elc:vocab -->
-`;await this.app.vault.modify(s,a),this.library.loadedAt=0}async updateVocab(t,e,s){let i=this.app.vault.getAbstractFileByPath(t.path);if(!i)throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A${t.path}`);let n=at(e),r=await this.app.vault.read(i),a=/<!-- elc:vocab -->[\s\S]*?<!-- \/elc:vocab -->/;if(!a.test(r)){await this.appendVocab(t,e);return}let c=r.match(a)[0].split(`
-`),u=String(s||e.word||"").trim().toLowerCase(),l=!1;for(let v=0;v<c.length;v++){let m=c[v];if(!m.startsWith("| ")||m.includes("---"))continue;let y=m.split("|")[1];if(y&&y.trim().replace(/\\\|/g,"|").toLowerCase()===u){c[v]=n,l=!0;break}}l||c.splice(c.length-1,0,n),await this.app.vault.modify(i,r.replace(a,c.join(`
-`))),this.library.loadedAt=0}async deleteVocab(t,e){let s=this.app.vault.getAbstractFileByPath(t.path);if(!s)throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A${t.path}`);let i=await this.app.vault.read(s),n=/<!-- elc:vocab -->[\s\S]*?<!-- \/elc:vocab -->/;if(!n.test(i))return!1;let r=i.match(n)[0],a=String(e||"").trim().toLowerCase(),o=r.split(`
-`).filter(c=>{if(!c.startsWith("| ")||c.includes("---"))return!0;let u=c.split("|")[1];return!(u&&u.trim().replace(/\\\|/g,"|").toLowerCase()===a)});return await this.app.vault.modify(s,i.replace(n,o.join(`
-`))),this.library.loadedAt=0,!0}async aiFillWord(t,e,s){let i=["\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\u3002\u4E25\u683C\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u6216\u4EE3\u7801\u5757\u3002",'\u7ED3\u6784\uFF1A{"pos":"n./v./adj. \u7B49","meaning":"\u4E2D\u6587\u77ED\u8BED\u91CA\u4E49\uFF0C\u226412\u5B57","note":"\u642D\u914D\u6216\u540C\u4E49\u66FF\u6362\uFF0C\u226450\u5B57"}'].join(`
-`),n=`\u8BCD\uFF1A${t}
-\u6750\u6599\uFF1A${s||""}
-\u4E0A\u4E0B\u6587\uFF1A${String(e||"").slice(0,400)}`,r=await this.aiChat([{role:"system",content:i},{role:"user",content:n}]),o=String(r).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim().match(/\{[\s\S]*\}/);if(!o)throw new Error("\u6A21\u578B\u6CA1\u8FD4\u56DE\u5408\u6CD5 JSON");let c=JSON.parse(o[0]);return{pos:c.pos||"",meaning:c.meaning||"",note:c.note||""}}logError(t){try{let e=require("fs"),i=`${this.app.vault.adapter.getBasePath?this.app.vault.adapter.getBasePath():""}/_elc`;e.existsSync(i)||e.mkdirSync(i,{recursive:!0}),e.appendFileSync(`${i}/error.log`,`[${new Date().toISOString()}] ${t&&t.stack?t.stack:t}
-`)}catch{}console.error("[elc]",t)}speak(t,e=1){try{new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(t)}&type=${e}`).play().catch(()=>new w.Notice("\u53D1\u97F3\u52A0\u8F7D\u5931\u8D25\uFF08\u9700\u8981\u8054\u7F51\uFF09"))}catch{new w.Notice("\u53D1\u97F3\u52A0\u8F7D\u5931\u8D25")}}async ttsUrl(t,e){let s=this.app.vault.adapter.getBasePath?this.app.vault.adapter.getBasePath():"";if(!s)throw new Error("\u5F53\u524D vault \u4E0D\u5728\u672C\u5730\u6587\u4EF6\u7CFB\u7EDF\u4E0A\uFF0C\u65E0\u6CD5\u751F\u6210\u672C\u5730\u8BED\u97F3");let i=this.settings.ttsRate||"+0%",n=`${this.base("_elc")}/tts`,r=kt(`${e}|${i}|${t}`),a=`${n}/${r}.mp3`;if(!this.app.vault.getAbstractFileByPath(a)){await this.ensureDir(n);let o=`${this.manifest.dir}/tts-edge.py`;if(!await this.app.vault.adapter.exists(o))throw new Error("\u7F3A\u5C11 tts-edge.py\uFF1A\u91CD\u65B0\u6784\u5EFA\u63D2\u4EF6");let c=`${n}/${r}.txt`;await this.app.vault.adapter.write(c,t);let l=(String(this.settings.ttsCmd||"").trim().match(/(?:[^\s"]+|"[^"]*")+/g)||[]).map(b=>b.replace(/"/g,""));if(!l.length)throw new Error("\u8BBE\u7F6E\u91CC\u6CA1\u586B TTS \u547D\u4EE4");let v=[...l.slice(1),`${s}/${o}`,"--text-file",`${s}/${c}`,"--voice",e,"--rate",i,"--out",`${s}/${a}`],{spawn:m}=require("child_process"),y={...process.env};y.PATH=`/opt/homebrew/bin:/usr/local/bin:${y.PATH||""}`,await new Promise((b,h)=>{let d=m(l[0],v,{cwd:s,env:y}),p="";d.stderr.on("data",f=>p=(p+String(f)).slice(-1200)),d.on("error",f=>h(new Error(`TTS \u542F\u52A8\u5931\u8D25\uFF1A${f.message}`))),d.on("close",f=>{f===0?b():h(new Error(p.trim()||`TTS \u9000\u51FA\u7801 ${f}`))})});try{await this.app.vault.adapter.remove(c)}catch{}}return this.app.vault.adapter.getResourcePath(a)}async loadVocabScripts(){let t=`${this.base("_elc")}/vocab-scripts.json`;if(this.vocabScripts&&this.vocabScriptsPath===t)return this.vocabScripts;let e=this.app.vault.getAbstractFileByPath(t);if(!e)return this.vocabScriptsPath=t,this.vocabScripts={};try{this.vocabScripts=JSON.parse(await this.app.vault.read(e))||{}}catch{this.vocabScripts={}}return this.vocabScriptsPath=t,this.vocabScripts}async saveVocabScripts(t){await this.ensureDir(`${this.base("_elc")}`);let e=`${this.base("_elc")}/vocab-scripts.json`;return await this.app.vault.adapter.write(e,JSON.stringify(t,null,2)),this.vocabScripts=t,this.vocabScriptsPath=e,t}async generateVocabScripts(t,e=()=>{},{force:s=!1}={}){let i=await this.loadVocabScripts(),n=y=>!!i[String(y.word||"").toLowerCase()],r=y=>!!i[String(y.word||"").toLowerCase()]?.edited,a=s?t.filter(y=>!r(y)):t.filter(y=>!n(y));if(!a.length)return e(`\u6717\u8BFB\u7A3F\u5DF2\u9F50\u5168 ${Object.keys(i).length} \u6761`),i;let o=["\u4F60\u5728\u7ED9\u96C5\u601D\u8003\u751F\u505A\u300C\u8033\u6735\u542C\u7684\u8BCD\u6C47\u8BB2\u89E3\u300D\uFF0C\u8F93\u51FA\u4F1A\u88AB TTS \u76F4\u63A5\u6717\u8BFB\uFF0C\u6240\u4EE5\u5FC5\u987B\u662F\u80FD\u987A\u53E3\u8BFB\u51FA\u6765\u7684\u53E3\u8BED\uFF0C\u4E0D\u662F\u8BCD\u5178\u6761\u76EE\u3002",'\u53EA\u8F93\u51FA JSON \u6570\u7EC4\uFF0C\u6BCF\u9879\uFF1A{"w":"\u539F\u8BCD","zh":"\u4E2D\u6587\u8BB2\u89E3","en":"\u82F1\u6587\u4F8B\u53E5","zh2":"\u4F8B\u53E5\u4E2D\u6587\u7FFB\u8BD1"}\u3002',"zh \u56FA\u5B9A\u5199\u6210 2 \u5230 3 \u53E5\u300140 \u5230 70 \u5B57\uFF1A\u7B2C\u4E00\u53E5\u300C\u8FD9\u4E2A\u8BCD\u662F<\u4E2D\u6587\u8BCD\u6027>\uFF0C\u610F\u601D\u662F<\u6838\u5FC3\u4E49>\u300D\uFF1B\u7B2C\u4E8C\u53E5\u8BF4\u660E\u96C5\u601D\u91CC\u600E\u4E48\u7528\uFF0C\u6BD4\u5982\u5E38\u89C1\u642D\u914D\u3001\u540C\u4E49\u66FF\u6362\u6216\u4F7F\u7528\u573A\u666F\uFF1B\u7B2C\u4E09\u53E5\u53EF\u9009\uFF0C\u7ED9\u4E00\u53E5\u8BB0\u5FC6\u70B9\u3002","zh \u7981\u6B62\uFF1A\u4EE5\u300C\u5C31\u50CF\u300D\u300C\u4F8B\u5982\u539F\u6587\u300D\u300C\u5728\u6587\u4E2D\u6307\u300D\u5F00\u5934\uFF1B\u7167\u6284\u91CA\u4E49\u539F\u6587\uFF1B\u51FA\u73B0 adj\u3001adv\u3001n\u3001v\u3001vt\u3001vi \u7B49\u7F29\u5199\uFF08\u4E00\u5F8B\u5199\u5F62\u5BB9\u8BCD\u3001\u526F\u8BCD\u3001\u540D\u8BCD\u3001\u52A8\u8BCD\u3001\u53CA\u7269\u52A8\u8BCD\u3001\u4E0D\u53CA\u7269\u52A8\u8BCD\uFF09\uFF1B\u51FA\u73B0\u97F3\u6807\u3001\u62EC\u53F7\u3001\u659C\u6760\u3001CEFR\u3001AWL\uFF1B\u4E0D\u8981\u987F\u53F7\u5806\u53E0\u3002","en \u5199\u4E00\u4E2A 8 \u5230 14 \u8BCD\u7684\u81EA\u7136\u82F1\u6587\u4F8B\u53E5\uFF0C\u4E0D\u542B\u7F29\u5199\u3001\u97F3\u6807\u3001\u62EC\u53F7\u6216\u7279\u6B8A\u7B26\u53F7\u3002zh2 \u7528\u901A\u987A\u4E2D\u6587\u7FFB\u8BD1\u8FD9\u53E5\u4F8B\u53E5\u3002","\u4E0D\u8981\u7F16\u9020\u8BCD\u4E49\uFF1B\u62FF\u4E0D\u51C6\u5C31\u6309\u7ED9\u5B9A\u91CA\u4E49\u6539\u5199\u3002"].join(`
-`),c=this.scriptAiCfg(),u=8,l=0,v=0,m="";for(let y=0;y<a.length;y+=u){let b=a.slice(y,y+u);e(`\u6717\u8BFB\u7A3F ${l}/${a.length}`);try{let h=await this.aiChat([{role:"system",content:o},{role:"user",content:JSON.stringify(b.map(x=>({w:x.word,pos:x.pos||"",meaning:x.meaning||"",note:x.note||""})))}],.3,c),d=this.aiParse(h),p=Array.isArray(d)?d:d.items||d.words||[],f=0;for(let x of p){let k=String(x.w||x.word||"").toLowerCase();k&&(i[k]={zh:String(x.zh||"").trim(),en:String(x.en||"").trim(),zh2:String(x.zh2||"").trim()},f++)}v+=f,!f&&!m&&(m="\u6A21\u578B\u8FD4\u56DE\u7684\u5185\u5BB9\u91CC\u6CA1\u6709\u53EF\u7528\u8BCD\u6761")}catch(h){m||(m=String(h?.message||h)),console.warn("[elc] \u6717\u8BFB\u7A3F\u5931\u8D25",h)}l+=b.length}if(e(`\u6717\u8BFB\u7A3F ${l}/${a.length}`),!v&&!Object.keys(i).length)throw new Error(m||"AI \u6CA1\u6709\u8FD4\u56DE\u53EF\u7528\u5185\u5BB9");if(!v)throw new Error(m||"AI \u6CA1\u6709\u8FD4\u56DE\u53EF\u7528\u5185\u5BB9");return await this.saveVocabScripts(i),i}async buildLocalScripts(t,e=[]){let s=await this.loadVocabScripts(),i=(e||[]).map(r=>({en:String(r.en||"").trim(),zh:String(r.zh||"").trim()})).filter(r=>r.en&&r.en.split(/\s+/).length<=24),n=0;for(let r of t||[]){let a=String(r.word||"").toLowerCase().trim();if(!a||s[a])continue;let o=String(r.pos||"").toLowerCase().replace(/\./g,"").trim(),c=lt[o]||(o.includes("colloc")?"\u56FA\u5B9A\u642D\u914D":"\u8BCD\u8BED"),u=M(r.meaning||"").replace(/；/g,"\uFF0C"),l=u?`${r.word} \u662F${c}\uFF0C\u610F\u601D\u662F${u}\u3002`:`${r.word} \u662F${c}\uFF0C\u53EF\u4EE5\u5728\u539F\u6587\u91CC\u770B\u5B83\u600E\u4E48\u7528\u3002`;if(r.note){let m=M(String(r.note)).slice(0,40);m&&(l+=`\u539F\u6587\u63D0\u793A\uFF1A${m}\u3002`)}let v=i.find(m=>m.en.toLowerCase().includes(a));s[a]={zh:l,en:v?.en||"",zh2:v?.zh||"",local:!0},n++}return n&&await this.saveVocabScripts(s),n}mountNativeSelection(){if(typeof document>"u"||!document.body)return;let t=document.createElement("button");t.className="elc-sel-tip",t.textContent="+ \u8BCD\u6761",t.style.display="none",t.addEventListener("mousedown",e=>e.preventDefault()),t.onclick=()=>this.addVocabFromNative(),document.body.appendChild(t),this.nativeTip=t,this.registerDomEvent(document,"mouseup",()=>setTimeout(()=>this.updateNativeTip(),30)),this.registerDomEvent(document,"selectionchange",()=>setTimeout(()=>this.updateNativeTip(),70))}hideNativeTip(){this.nativeTip&&(this.nativeTip.style.display="none"),this.nativePayload=null}updateNativeTip(){let t=this.nativeTip;if(!t)return;let e=document.getSelection();if(!e||e.isCollapsed||!e.rangeCount)return this.hideNativeTip();let s=e.getRangeAt(0),i=s.startContainer.nodeType===3?s.startContainer.parentElement:s.startContainer;if(!i||!i.closest)return this.hideNativeTip();if(i.closest(".elc-root"))return this.hideNativeTip();let n=i.closest(".markdown-preview-view, .markdown-reading-view");if(!n)return this.hideNativeTip();let r=this.app.workspace.getActiveFile();if(!r||!r.path.endsWith(".md"))return this.hideNativeTip();if(!(r.path.startsWith(`${this.base("reading")}/`)||r.path.startsWith(`${this.base("listening")}/`)))return this.hideNativeTip();let o=e.toString().replace(/\s+/g," ").trim();if(o=o.replace(/^[\s\"'“”‘’(]+|[\s\"'“”‘’;,.!?)]+$/g,"").trim(),!o||o.length>60)return this.hideNativeTip();let c=s.getBoundingClientRect();if(!c.width&&!c.height){let l=s.getClientRects()[0];l&&(c=l)}if(!c.width&&!c.height)return this.hideNativeTip();let u=i.closest("p, li, div")||n;this.nativePayload={text:o,context:(u.textContent||"").trim(),path:r.path,title:r.basename},t.textContent="+ \u8BCD\u6761",/\s/.test(o)||this.lookupWord(o).then(l=>{if(!l||!this.nativePayload||this.nativePayload.text!==o)return;let v=[l.cefr,l.awl?`AWL${l.awl}`:""].filter(Boolean).join(" \xB7 ");v&&S(t,`+ \u8BCD\u6761 \xB7 ${v}`)}).catch(()=>{}),t.style.display="block",t.style.left=`${Math.min(window.innerWidth-120,Math.max(8,c.left+c.width/2-40))}px`,t.style.top=`${Math.max(8,c.top-40)}px`}addVocabFromNative(){let t=this.nativePayload;if(!t)return;this.hideNativeTip();let e=t.path.startsWith(`${this.base("listening")}/`)?"listening":"reading",s={path:t.path,title:t.title,type:e,vocab:[]};new F(this.app,this,s,t.text,t.context,async()=>{new w.Notice(`\u5DF2\u52A0\u5165\u8BCD\u6761\uFF1A${t.text}`),this.library.loadedAt=0;let i=this.app.workspace.getLeavesOfType(V);for(let n of i)n.view&&n.view.render&&n.view.render()}).open()}providerBase(t){return t==="openrouter"?"https://openrouter.ai/api/v1":t==="zhipu"?"https://open.bigmodel.cn/api/paas/v4":""}detectProvider(){let t=this.settings||{};if(t.aiProvider)return t.aiProvider;let e=(t.aiBase||"").toLowerCase();return e.includes("openrouter")?"openrouter":e.includes("bigmodel")?"zhipu":e?"custom":"zhipu"}async fetchOpenRouterFree(){let t=(this.settings.aiKey||"").trim();if(!t)throw new Error("\u5148\u586B OpenRouter \u7684 API Key");let e=(0,w.requestUrl)({url:"https://openrouter.ai/api/v1/models",method:"GET",headers:{Authorization:`Bearer ${t}`},throw:!1}),s=await Promise.race([e,new Promise((r,a)=>setTimeout(()=>a(new Error("\u62C9\u53D6\u8D85\u65F6\uFF0820 \u79D2\uFF09")),2e4))]);if(s.status>=400)throw new Error(s.json?.error?.message||s.text||`HTTP ${s.status}`);let n=(Array.isArray(s.json?.data)?s.json.data:[]).filter(r=>{let a=r.pricing||{};return String(a.prompt)==="0"&&String(a.completion)==="0"||/:free$/.test(r.id||"")}).map(r=>({id:r.id,name:String(r.name||r.id||"").replace(/\s*\(free\)$/i,""),ctx:Number(r.context_length)||0})).sort((r,a)=>String(r.name).localeCompare(String(a.name)));return this.settings.orModels=n,this.settings.orFetched=Date.now(),await this.saveSettings(),n}scriptAiCfg(){let t=this.settings;return!t.scriptAiKey||!t.scriptAiModel?null:{base:t.scriptAiBase||t.aiBase||"https://api.openai.com/v1",key:t.scriptAiKey,model:t.scriptAiModel}}async aiChat(t,e=.2,s=null){let i=this.settings,n=(s&&s.base||i.aiBase||"https://api.openai.com/v1").replace(/\/+$/,""),r=s&&s.key||i.aiKey,a=s&&s.model||i.aiModel;if(!r||!a)throw new Error("\u5148\u5728\u8BBE\u7F6E\u91CC\u586B API Key \u4E0E\u6A21\u578B\u540D");let o=await(0,w.requestUrl)({url:`${n}/chat/completions`,method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${r}`},body:JSON.stringify({model:a,temperature:e,messages:t}),throw:!1});if(o.status>=400){let c=o.json?.error?.message||o.text||`HTTP ${o.status}`;throw new Error(c)}return o.json?.choices?.[0]?.message?.content||""}aiParse(t){let e=String(t).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();try{return JSON.parse(e)}catch{let i=e.match(/\{[\s\S]*\}/);if(!i)throw new Error(`\u6A21\u578B\u6CA1\u8FD4\u56DE\u5408\u6CD5 JSON\uFF1A${e.slice(0,60)}`);return JSON.parse(i[0])}}async aiOutline(t){let e=t.paragraphs.map(r=>`[${r.id}] ${r.text.slice(0,400)}`).join(`
-`),s=t.paragraphs.map(r=>r.id),i=["\u4F60\u662F\u96C5\u601D\u9605\u8BFB\u6559\u7814\u52A9\u624B\u3002\u901A\u8BFB\u5168\u6587\uFF0C\u53EA\u8F93\u51FA JSON \u9AA8\u67B6\uFF0C\u4E0D\u8981\u7FFB\u8BD1\u3002",'\u7ED3\u6784\uFF1A{"type":"\u5B9E\u9645\u6587\u4F53\uFF0C\u5982 \u8BF4\u660E\u6587/\u8C03\u7814\u62A5\u544A/\u65B0\u95FB\u62A5\u9053","paragraphs":[{"id":1,"role":"\u5F15\u8A00/\u80CC\u666F/\u8BBA\u70B9/\u4F8B\u8BC1/\u7ED3\u8BBA/\u6807\u9898","gist":"\u672C\u6BB5\u4E00\u53E5\u8BDD\u8981\u70B9\uFF08\u226425\u5B57\uFF09"}],"terms":[{"en":"\u82F1\u6587\u672F\u8BED","zh":"\u7EDF\u4E00\u4E2D\u6587\u8BD1\u6CD5"}]}',`paragraphs \u5FC5\u987B\u8986\u76D6\u5168\u90E8 ${s.length} \u4E2A id\uFF08${s.join(", ")}\uFF09\uFF0C\u4E00\u4E2A\u4E0D\u591A\u4E00\u4E2A\u4E0D\u5C11\u3002`,"terms \u7ED9 5\u201310 \u4E2A\u5168\u7BC7\u53CD\u590D\u51FA\u73B0\u7684\u4E13\u6709\u540D\u8BCD/\u6838\u5FC3\u672F\u8BED\uFF0C\u7528\u4E8E\u7EDF\u4E00\u8BD1\u6CD5\u3002"].join(`
-`),n="";for(let r=0;r<2;r++)try{let a=await this.aiChat([{role:"system",content:i+(n?`
-\u4E0A\u4E00\u6B21\u4E0D\u5408\u683C\uFF1A${n}`:"")},{role:"user",content:`\u6807\u9898\uFF1A${t.title}
+`;
+    }
+    await this.app.vault.modify(file, next);
+    this.library.loadedAt = 0;
+  }
+  async updateVocab(article, entry, oldWord) {
+    const file = this.app.vault.getAbstractFileByPath(article.path);
+    if (!file) throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A${article.path}`);
+    const row = vocabRow(entry);
+    const text = await this.app.vault.read(file);
+    const re = /<!-- elc:vocab -->[\s\S]*?<!-- \/elc:vocab -->/;
+    if (!re.test(text)) {
+      await this.appendVocab(article, entry);
+      return;
+    }
+    const block = text.match(re)[0];
+    const lines = block.split("\n");
+    const target = String(oldWord || entry.word || "").trim().toLowerCase();
+    let done = false;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!line.startsWith("| ") || line.includes("---")) continue;
+      const first = line.split("|")[1];
+      if (first && first.trim().replace(/\\\|/g, "|").toLowerCase() === target) {
+        lines[i] = row;
+        done = true;
+        break;
+      }
+    }
+    if (!done) lines.splice(lines.length - 1, 0, row);
+    await this.app.vault.modify(file, text.replace(re, lines.join("\n")));
+    this.library.loadedAt = 0;
+  }
+  async deleteVocab(article, word) {
+    const file = this.app.vault.getAbstractFileByPath(article.path);
+    if (!file) throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A${article.path}`);
+    const text = await this.app.vault.read(file);
+    const re = /<!-- elc:vocab -->[\s\S]*?<!-- \/elc:vocab -->/;
+    if (!re.test(text)) return false;
+    const block = text.match(re)[0];
+    const target = String(word || "").trim().toLowerCase();
+    const lines = block.split("\n").filter((line) => {
+      if (!line.startsWith("| ") || line.includes("---")) return true;
+      const first = line.split("|")[1];
+      return !(first && first.trim().replace(/\\\|/g, "|").toLowerCase() === target);
+    });
+    await this.app.vault.modify(file, text.replace(re, lines.join("\n")));
+    this.library.loadedAt = 0;
+    return true;
+  }
+  async aiFillWord(word, context, title) {
+    const sys = [
+      "\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\u3002\u4E25\u683C\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u6216\u4EE3\u7801\u5757\u3002",
+      '\u7ED3\u6784\uFF1A{"pos":"n./v./adj./adv./phrase","meaning":"\u8BE5\u8BCD\u5728\u6B64\u4E0A\u4E0B\u6587\u91CC\u7684\u4E2D\u6587\u77ED\u4E49\uFF0C\u226412\u5B57","note":"\u642D\u914D\u6216\u540C\u4E49\u66FF\u6362\uFF0C\u226450\u5B57"}',
+      "\u4E09\u4E2A\u5B57\u6BB5\u90FD\u8981\u7ED9\uFF1Bpos \u5FC5\u586B\uFF0C\u6309\u8BCD\u6027\u5199 n. v. adj. adv.\uFF0C\u591A\u8BCD\u7EC4\u5408\u5199 phrase\uFF1Bmeaning \u4E0D\u8981\u53E5\u5B50\u3001\u4E0D\u8981\u97F3\u6807\u3001\u4E0D\u8981\u7F29\u5199\u89E3\u91CA\u3002"
+    ].join("\n");
+    const user = `\u8BCD\uFF1A${word}
+\u6750\u6599\uFF1A${title || ""}
+\u4E0A\u4E0B\u6587\uFF1A${String(context || "").slice(0, 400)}`;
+    const content = await this.aiChat([
+      { role: "system", content: sys },
+      { role: "user", content: user }
+    ]);
+    const raw = String(content).trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error("\u6A21\u578B\u6CA1\u8FD4\u56DE\u5408\u6CD5 JSON");
+    const data = JSON.parse(m[0]);
+    return { pos: data.pos || "", meaning: data.meaning || "", note: data.note || "" };
+  }
+  logError(e) {
+    try {
+      const fs = require("fs");
+      const base = this.app.vault.adapter.getBasePath ? this.app.vault.adapter.getBasePath() : "";
+      const dir = `${base}/_elc`;
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.appendFileSync(`${dir}/error.log`, `[${(/* @__PURE__ */ new Date()).toISOString()}] ${e && e.stack ? e.stack : e}
+`);
+    } catch (_) {
+    }
+    console.error("[elc]", e);
+  }
+  speak(word, type = 1) {
+    try {
+      const audio = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=${type}`);
+      audio.play().catch(() => new import_obsidian.Notice("\u53D1\u97F3\u52A0\u8F7D\u5931\u8D25\uFF08\u9700\u8981\u8054\u7F51\uFF09"));
+    } catch (e) {
+      new import_obsidian.Notice("\u53D1\u97F3\u52A0\u8F7D\u5931\u8D25");
+    }
+  }
+  async ttsUrl(text, voice) {
+    const basePath = this.app.vault.adapter.getBasePath ? this.app.vault.adapter.getBasePath() : "";
+    if (!basePath) throw new Error("\u5F53\u524D vault \u4E0D\u5728\u672C\u5730\u6587\u4EF6\u7CFB\u7EDF\u4E0A\uFF0C\u65E0\u6CD5\u751F\u6210\u672C\u5730\u8BED\u97F3");
+    const rate = this.settings.ttsRate || "+0%";
+    const dir = `${this.base("_elc")}/tts`;
+    const hash = hashText(`${voice}|${rate}|${text}`);
+    const rel = `${dir}/${hash}.mp3`;
+    if (!this.app.vault.getAbstractFileByPath(rel)) {
+      await this.ensureDir(dir);
+      const scriptRel = `${this.manifest.dir}/tts-edge.py`;
+      if (!await this.app.vault.adapter.exists(scriptRel)) throw new Error("\u7F3A\u5C11 tts-edge.py\uFF1A\u91CD\u65B0\u6784\u5EFA\u63D2\u4EF6");
+      const txtRel = `${dir}/${hash}.txt`;
+      await this.app.vault.adapter.write(txtRel, text);
+      const cmd = String(this.settings.ttsCmd || "").trim();
+      const parts = (cmd.match(/(?:[^\s"]+|"[^"]*")+/g) || []).map((x) => x.replace(/"/g, ""));
+      if (!parts.length) throw new Error("\u8BBE\u7F6E\u91CC\u6CA1\u586B TTS \u547D\u4EE4");
+      const args = [
+        ...parts.slice(1),
+        `${basePath}/${scriptRel}`,
+        "--text-file",
+        `${basePath}/${txtRel}`,
+        "--voice",
+        voice,
+        "--rate",
+        rate,
+        "--out",
+        `${basePath}/${rel}`
+      ];
+      const { spawn } = require("child_process");
+      const env = { ...process.env };
+      env.PATH = `/opt/homebrew/bin:/usr/local/bin:${env.PATH || ""}`;
+      await new Promise((resolve, reject) => {
+        const child = spawn(parts[0], args, { cwd: basePath, env });
+        let err = "";
+        child.stderr.on("data", (b) => err = (err + String(b)).slice(-1200));
+        child.on("error", (e) => reject(new Error(`TTS \u542F\u52A8\u5931\u8D25\uFF1A${e.message}`)));
+        child.on("close", (code) => {
+          if (code === 0) resolve();
+          else reject(new Error(err.trim() || `TTS \u9000\u51FA\u7801 ${code}`));
+        });
+      });
+      try {
+        await this.app.vault.adapter.remove(txtRel);
+      } catch (e) {
+      }
+    }
+    return this.app.vault.adapter.getResourcePath(rel);
+  }
+  async loadVocabScripts() {
+    const path = `${this.base("_elc")}/vocab-scripts.json`;
+    if (this.vocabScripts && this.vocabScriptsPath === path) return this.vocabScripts;
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (!file) {
+      this.vocabScriptsPath = path;
+      return this.vocabScripts = {};
+    }
+    try {
+      this.vocabScripts = JSON.parse(await this.app.vault.read(file)) || {};
+    } catch (e) {
+      this.vocabScripts = {};
+    }
+    this.vocabScriptsPath = path;
+    return this.vocabScripts;
+  }
+  async saveVocabScripts(map) {
+    await this.ensureDir(`${this.base("_elc")}`);
+    const path = `${this.base("_elc")}/vocab-scripts.json`;
+    await this.app.vault.adapter.write(path, JSON.stringify(map, null, 2));
+    this.vocabScripts = map;
+    this.vocabScriptsPath = path;
+    return map;
+  }
+  async generateVocabScripts(items, onProgress = () => {
+  }, { force = false } = {}) {
+    const map = await this.loadVocabScripts();
+    const has = (it) => Boolean(map[String(it.word || "").toLowerCase()]);
+    const manual = (it) => Boolean(map[String(it.word || "").toLowerCase()]?.edited);
+    const todo = force ? items.filter((it) => !manual(it)) : items.filter((it) => !has(it));
+    if (!todo.length) {
+      onProgress(`\u6717\u8BFB\u7A3F\u5DF2\u9F50\u5168 ${Object.keys(map).length} \u6761`);
+      return map;
+    }
+    const sys = [
+      "\u4F60\u5728\u7ED9\u96C5\u601D\u8003\u751F\u505A\u300C\u8033\u6735\u542C\u7684\u8BCD\u6C47\u8BB2\u89E3\u300D\uFF0C\u8F93\u51FA\u4F1A\u88AB TTS \u76F4\u63A5\u6717\u8BFB\uFF0C\u6240\u4EE5\u5FC5\u987B\u662F\u80FD\u987A\u53E3\u8BFB\u51FA\u6765\u7684\u53E3\u8BED\uFF0C\u4E0D\u662F\u8BCD\u5178\u6761\u76EE\u3002",
+      '\u53EA\u8F93\u51FA JSON \u6570\u7EC4\uFF0C\u6BCF\u9879\uFF1A{"w":"\u539F\u8BCD","zh":"\u4E2D\u6587\u8BB2\u89E3","en":"\u82F1\u6587\u4F8B\u53E5","zh2":"\u4F8B\u53E5\u4E2D\u6587\u7FFB\u8BD1"}\u3002',
+      "zh \u56FA\u5B9A\u5199\u6210 2 \u5230 3 \u53E5\u300140 \u5230 70 \u5B57\uFF1A\u7B2C\u4E00\u53E5\u300C\u8FD9\u4E2A\u8BCD\u662F<\u4E2D\u6587\u8BCD\u6027>\uFF0C\u610F\u601D\u662F<\u6838\u5FC3\u4E49>\u300D\uFF1B\u7B2C\u4E8C\u53E5\u8BF4\u660E\u96C5\u601D\u91CC\u600E\u4E48\u7528\uFF0C\u6BD4\u5982\u5E38\u89C1\u642D\u914D\u3001\u540C\u4E49\u66FF\u6362\u6216\u4F7F\u7528\u573A\u666F\uFF1B\u7B2C\u4E09\u53E5\u53EF\u9009\uFF0C\u7ED9\u4E00\u53E5\u8BB0\u5FC6\u70B9\u3002",
+      "zh \u7981\u6B62\uFF1A\u4EE5\u300C\u5C31\u50CF\u300D\u300C\u4F8B\u5982\u539F\u6587\u300D\u300C\u5728\u6587\u4E2D\u6307\u300D\u5F00\u5934\uFF1B\u7167\u6284\u91CA\u4E49\u539F\u6587\uFF1B\u51FA\u73B0 adj\u3001adv\u3001n\u3001v\u3001vt\u3001vi \u7B49\u7F29\u5199\uFF08\u4E00\u5F8B\u5199\u5F62\u5BB9\u8BCD\u3001\u526F\u8BCD\u3001\u540D\u8BCD\u3001\u52A8\u8BCD\u3001\u53CA\u7269\u52A8\u8BCD\u3001\u4E0D\u53CA\u7269\u52A8\u8BCD\uFF09\uFF1B\u51FA\u73B0\u97F3\u6807\u3001\u62EC\u53F7\u3001\u659C\u6760\u3001CEFR\u3001AWL\uFF1B\u4E0D\u8981\u987F\u53F7\u5806\u53E0\u3002",
+      "en \u5199\u4E00\u4E2A 8 \u5230 14 \u8BCD\u7684\u81EA\u7136\u82F1\u6587\u4F8B\u53E5\uFF0C\u4E0D\u542B\u7F29\u5199\u3001\u97F3\u6807\u3001\u62EC\u53F7\u6216\u7279\u6B8A\u7B26\u53F7\u3002zh2 \u7528\u901A\u987A\u4E2D\u6587\u7FFB\u8BD1\u8FD9\u53E5\u4F8B\u53E5\u3002",
+      "\u4E0D\u8981\u7F16\u9020\u8BCD\u4E49\uFF1B\u62FF\u4E0D\u51C6\u5C31\u6309\u7ED9\u5B9A\u91CA\u4E49\u6539\u5199\u3002"
+    ].join("\n");
+    const cfg = this.scriptAiCfg();
+    const BATCH = 8;
+    let done = 0;
+    let okCount = 0;
+    let firstErr = "";
+    for (let i = 0; i < todo.length; i += BATCH) {
+      const batch = todo.slice(i, i + BATCH);
+      onProgress(`\u6717\u8BFB\u7A3F ${done}/${todo.length}`);
+      try {
+        const raw = await this.aiChat(
+          [
+            { role: "system", content: sys },
+            {
+              role: "user",
+              content: JSON.stringify(
+                batch.map((it) => ({ w: it.word, pos: it.pos || "", meaning: it.meaning || "", note: it.note || "" }))
+              )
+            }
+          ],
+          0.3,
+          cfg
+        );
+        const arr = this.aiParse(raw);
+        const list = Array.isArray(arr) ? arr : arr.items || arr.words || [];
+        let wrote = 0;
+        for (const row of list) {
+          const k = String(row.w || row.word || "").toLowerCase();
+          if (!k) continue;
+          map[k] = {
+            zh: String(row.zh || "").trim(),
+            en: String(row.en || "").trim(),
+            zh2: String(row.zh2 || "").trim()
+          };
+          wrote++;
+        }
+        okCount += wrote;
+        if (!wrote && !firstErr) firstErr = "\u6A21\u578B\u8FD4\u56DE\u7684\u5185\u5BB9\u91CC\u6CA1\u6709\u53EF\u7528\u8BCD\u6761";
+      } catch (e) {
+        if (!firstErr) firstErr = String(e?.message || e);
+        console.warn("[elc] \u6717\u8BFB\u7A3F\u5931\u8D25", e);
+      }
+      done += batch.length;
+    }
+    onProgress(`\u6717\u8BFB\u7A3F ${done}/${todo.length}`);
+    if (!okCount && !Object.keys(map).length) throw new Error(firstErr || "AI \u6CA1\u6709\u8FD4\u56DE\u53EF\u7528\u5185\u5BB9");
+    if (!okCount) throw new Error(firstErr || "AI \u6CA1\u6709\u8FD4\u56DE\u53EF\u7528\u5185\u5BB9");
+    await this.saveVocabScripts(map);
+    return map;
+  }
+  async buildLocalScripts(items, sentences = []) {
+    const map = await this.loadVocabScripts();
+    const pool = (sentences || []).map((s) => ({ en: String(s.en || "").trim(), zh: String(s.zh || "").trim() })).filter((s) => s.en && s.en.split(/\s+/).length <= 24);
+    let added = 0;
+    for (const it of items || []) {
+      const k = String(it.word || "").toLowerCase().trim();
+      if (!k || map[k]) continue;
+      const pos = String(it.pos || "").toLowerCase().replace(/\./g, "").trim();
+      const posZh = POS_ZH[pos] || (pos.includes("colloc") ? "\u56FA\u5B9A\u642D\u914D" : "\u8BCD\u8BED");
+      const mean = speakable(it.meaning || "").replace(/；/g, "\uFF0C");
+      let zh = mean ? `${it.word} \u662F${posZh}\uFF0C\u610F\u601D\u662F${mean}\u3002` : `${it.word} \u662F${posZh}\uFF0C\u53EF\u4EE5\u5728\u539F\u6587\u91CC\u770B\u5B83\u600E\u4E48\u7528\u3002`;
+      if (it.note) {
+        const tip = speakable(String(it.note)).slice(0, 40);
+        if (tip) zh += `\u539F\u6587\u63D0\u793A\uFF1A${tip}\u3002`;
+      }
+      const hit = pool.find((s) => s.en.toLowerCase().includes(k));
+      map[k] = { zh, en: hit?.en || "", zh2: hit?.zh || "", local: true };
+      added++;
+    }
+    if (added) await this.saveVocabScripts(map);
+    return added;
+  }
+  mountNativeSelection() {
+    if (typeof document === "undefined" || !document.body) return;
+    const tip = document.createElement("button");
+    tip.className = "elc-sel-tip";
+    tip.textContent = "+ \u8BCD\u6761";
+    tip.style.display = "none";
+    tip.addEventListener("mousedown", (e) => e.preventDefault());
+    tip.onclick = () => this.addVocabFromNative();
+    document.body.appendChild(tip);
+    this.nativeTip = tip;
+    this.registerDomEvent(document, "mouseup", () => setTimeout(() => this.updateNativeTip(), 30));
+    this.registerDomEvent(document, "selectionchange", () => setTimeout(() => this.updateNativeTip(), 70));
+  }
+  hideNativeTip() {
+    if (this.nativeTip) this.nativeTip.style.display = "none";
+    this.nativePayload = null;
+  }
+  updateNativeTip() {
+    const tip = this.nativeTip;
+    if (!tip) return;
+    const sel = document.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return this.hideNativeTip();
+    const range = sel.getRangeAt(0);
+    const node = range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer;
+    if (!node || !node.closest) return this.hideNativeTip();
+    if (node.closest(".elc-root")) return this.hideNativeTip();
+    const host = node.closest(".markdown-preview-view, .markdown-reading-view");
+    if (!host) return this.hideNativeTip();
+    const file = this.app.workspace.getActiveFile();
+    if (!file || !file.path.endsWith(".md")) return this.hideNativeTip();
+    const inScope = file.path.startsWith(`${this.base("reading")}/`) || file.path.startsWith(`${this.base("listening")}/`);
+    if (!inScope) return this.hideNativeTip();
+    let text = sel.toString().replace(/\s+/g, " ").trim();
+    text = text.replace(/^[\s\"'“”‘’(]+|[\s\"'“”‘’;,.!?)]+$/g, "").trim();
+    if (!text || text.length > 60) return this.hideNativeTip();
+    let rect = range.getBoundingClientRect();
+    if (!rect.width && !rect.height) {
+      const r0 = range.getClientRects()[0];
+      if (r0) rect = r0;
+    }
+    if (!rect.width && !rect.height) return this.hideNativeTip();
+    const block = node.closest("p, li, div") || host;
+    this.nativePayload = { text, context: (block.textContent || "").trim(), path: file.path, title: file.basename };
+    tip.textContent = "+ \u8BCD\u6761";
+    tip.style.display = "block";
+    tip.style.left = `${Math.min(window.innerWidth - 120, Math.max(8, rect.left + rect.width / 2 - 40))}px`;
+    tip.style.top = `${Math.max(8, rect.top - 40)}px`;
+  }
+  addVocabFromNative() {
+    const payload = this.nativePayload;
+    if (!payload) return;
+    this.hideNativeTip();
+    const type = payload.path.startsWith(`${this.base("listening")}/`) ? "listening" : "reading";
+    const article = { path: payload.path, title: payload.title, type, vocab: [] };
+    new AddVocabModal(this.app, this, article, payload.text, payload.context, async () => {
+      new import_obsidian.Notice(`\u5DF2\u52A0\u5165\u8BCD\u6761\uFF1A${payload.text}`);
+      this.library.loadedAt = 0;
+      const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE);
+      for (const leaf of leaves) {
+        if (leaf.view && leaf.view.render) leaf.view.render();
+      }
+    }).open();
+  }
+  providerBase(provider) {
+    if (provider === "openrouter") return "https://openrouter.ai/api/v1";
+    if (provider === "zhipu") return "https://open.bigmodel.cn/api/paas/v4";
+    return "";
+  }
+  detectProvider() {
+    const s = this.settings || {};
+    if (s.aiProvider) return s.aiProvider;
+    const base = (s.aiBase || "").toLowerCase();
+    if (base.includes("openrouter")) return "openrouter";
+    if (base.includes("bigmodel")) return "zhipu";
+    return base ? "custom" : "zhipu";
+  }
+  async fetchOpenRouterFree() {
+    const key = (this.settings.aiKey || "").trim();
+    if (!key) throw new Error("\u5148\u586B OpenRouter \u7684 API Key");
+    const req = (0, import_obsidian.requestUrl)({
+      url: "https://openrouter.ai/api/v1/models",
+      method: "GET",
+      headers: { Authorization: `Bearer ${key}` },
+      throw: false
+    });
+    const res = await Promise.race([
+      req,
+      new Promise((_, rej) => setTimeout(() => rej(new Error("\u62C9\u53D6\u8D85\u65F6\uFF0820 \u79D2\uFF09")), 2e4))
+    ]);
+    if (res.status >= 400) {
+      throw new Error(res.json?.error?.message || res.text || `HTTP ${res.status}`);
+    }
+    const data = Array.isArray(res.json?.data) ? res.json.data : [];
+    const list = data.filter((m) => {
+      const p = m.pricing || {};
+      const freePricing = String(p.prompt) === "0" && String(p.completion) === "0";
+      return freePricing || /:free$/.test(m.id || "");
+    }).map((m) => ({
+      id: m.id,
+      name: String(m.name || m.id || "").replace(/\s*\(free\)$/i, ""),
+      ctx: Number(m.context_length) || 0
+    })).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    this.settings.orModels = list;
+    this.settings.orFetched = Date.now();
+    await this.saveSettings();
+    return list;
+  }
+  scriptAiCfg() {
+    const s = this.settings;
+    if (!s.scriptAiKey || !s.scriptAiModel) return null;
+    return { base: s.scriptAiBase || s.aiBase || "https://api.openai.com/v1", key: s.scriptAiKey, model: s.scriptAiModel };
+  }
+  async aiChat(messages, temperature = 0.2, cfg = null) {
+    try {
+      return await this.aiChatOnce(messages, temperature, cfg);
+    } catch (e) {
+      const fb = this.scriptAiCfg();
+      const differs = fb && (!cfg || cfg.model !== fb.model || cfg.base !== fb.base);
+      if (!cfg && differs) {
+        const out = await this.aiChatOnce(messages, temperature, fb);
+        if (!this._aiFallbackNoticed) {
+          this._aiFallbackNoticed = true;
+          new import_obsidian.Notice(`\u4E3B\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u5DF2\u4E34\u65F6\u6539\u7528 ${fb.model}`);
+        }
+        return out;
+      }
+      throw e;
+    }
+  }
+  async aiChatOnce(messages, temperature = 0.2, cfg = null) {
+    const s = this.settings;
+    const base = (cfg && cfg.base || s.aiBase || "https://api.openai.com/v1").replace(/\/+$/, "");
+    const key = cfg && cfg.key || s.aiKey;
+    const model = cfg && cfg.model || s.aiModel;
+    if (!key || !model) throw new Error("\u5148\u5728\u8BBE\u7F6E\u91CC\u586B API Key \u4E0E\u6A21\u578B\u540D");
+    const res = await (0, import_obsidian.requestUrl)({
+      url: `${base}/chat/completions`,
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, temperature, messages }),
+      throw: false
+    });
+    if (res.status >= 400) {
+      const msg = res.json?.error?.message || res.text || `HTTP ${res.status}`;
+      throw new Error(msg);
+    }
+    return res.json?.choices?.[0]?.message?.content || "";
+  }
+  aiParse(text) {
+    const raw = String(text).trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error(`\u6A21\u578B\u6CA1\u8FD4\u56DE\u5408\u6CD5 JSON\uFF1A${raw.slice(0, 60)}`);
+      return JSON.parse(m[0]);
+    }
+  }
+  async aiOutline(material) {
+    const numbered = material.paragraphs.map((p) => `[${p.id}] ${p.text.slice(0, 400)}`).join("\n");
+    const ids = material.paragraphs.map((p) => p.id);
+    const sys = [
+      "\u4F60\u662F\u96C5\u601D\u9605\u8BFB\u6559\u7814\u52A9\u624B\u3002\u901A\u8BFB\u5168\u6587\uFF0C\u53EA\u8F93\u51FA JSON \u9AA8\u67B6\uFF0C\u4E0D\u8981\u7FFB\u8BD1\u3002",
+      '\u7ED3\u6784\uFF1A{"type":"\u5B9E\u9645\u6587\u4F53\uFF0C\u5982 \u8BF4\u660E\u6587/\u8C03\u7814\u62A5\u544A/\u65B0\u95FB\u62A5\u9053","paragraphs":[{"id":1,"role":"\u5F15\u8A00/\u80CC\u666F/\u8BBA\u70B9/\u4F8B\u8BC1/\u7ED3\u8BBA/\u6807\u9898","gist":"\u672C\u6BB5\u4E00\u53E5\u8BDD\u8981\u70B9\uFF08\u226425\u5B57\uFF09"}],"terms":[{"en":"\u82F1\u6587\u672F\u8BED","zh":"\u7EDF\u4E00\u4E2D\u6587\u8BD1\u6CD5"}]}',
+      `paragraphs \u5FC5\u987B\u8986\u76D6\u5168\u90E8 ${ids.length} \u4E2A id\uFF08${ids.join(", ")}\uFF09\uFF0C\u4E00\u4E2A\u4E0D\u591A\u4E00\u4E2A\u4E0D\u5C11\u3002`,
+      "terms \u7ED9 5\u201310 \u4E2A\u5168\u7BC7\u53CD\u590D\u51FA\u73B0\u7684\u4E13\u6709\u540D\u8BCD/\u6838\u5FC3\u672F\u8BED\uFF0C\u7528\u4E8E\u7EDF\u4E00\u8BD1\u6CD5\u3002"
+    ].join("\n");
+    let last = "";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const raw = await this.aiChat([
+          { role: "system", content: sys + (last ? `
+\u4E0A\u4E00\u6B21\u4E0D\u5408\u683C\uFF1A${last}` : "") },
+          { role: "user", content: `\u6807\u9898\uFF1A${material.title}
 
-${e}`}]),o=this.aiParse(a),c=new Set((o.paragraphs||[]).map(l=>Number(l.id))),u=s.filter(l=>!c.has(l));if(u.length)throw new Error(`\u7F3A\u6BB5\u843D ${u.join(",")}`);return{type:o.type||"",paragraphs:(o.paragraphs||[]).map(l=>({id:Number(l.id),role:l.role||"",gist:l.gist||""})),terms:(o.terms||[]).map(l=>typeof l=="string"?{en:l.split(/→|=>|=/)[0].trim(),zh:(l.split(/→|=>|=/)[1]||"").trim()}:{en:l.en||l.english||l.term||"",zh:l.zh||l.chinese||l.translation||""}).filter(l=>l.en&&l.zh)}}catch(a){n=a.message}throw new Error(n||"\u9AA8\u67B6\u751F\u6210\u5931\u8D25")}aiGlossary(t){return[...[{en:"S.K.I. / Street Kids International",zh:"\u56FD\u9645\u8857\u5934\u513F\u7AE5\u7EC4\u7EC7\uFF08S.K.I.\uFF09"},{en:"micro-enterprise",zh:"\u5FAE\u578B\u4F01\u4E1A"},{en:"credit",zh:"\u4FE1\u8D37"}],...t&&t.terms||[]].map(s=>`${s.en} \u2192 ${s.zh}`).join(`
-`)}async aiTranslateOne(t,e,s){let i=nt(t.text),n=(s&&s.paragraphs||[]).map(c=>`${c.id}. ${c.gist}`).join(`
-`),r=['\u4F60\u662F\u96C5\u601D\u9605\u8BFB\u8BD1\u8005\u3002\u53EA\u5904\u7406\u7ED9\u5B9A\u8FD9\u4E00\u6BB5\uFF0C\u8F93\u51FA JSON\uFF1A{"theme":"\u672C\u6BB5\u4E2D\u6587\u5C0F\u6807\u9898\uFF08\u226412\u5B57\uFF09","zh":"\u672C\u6BB5\u5B8C\u6574\u4E2D\u6587\u7FFB\u8BD1"}',"\u89C4\u5219\uFF1A\u4E0D\u5408\u5E76\u3001\u4E0D\u8DF3\u8FC7\u3001\u4E0D\u6269\u5199\u522B\u7684\u6BB5\u843D\uFF1B\u672F\u8BED\u6309\u672F\u8BED\u8868\uFF1B\u6570\u5B57\u3001\u4EBA\u540D\u3001\u673A\u6784\u540D\u7167\u5B9E\u3002",i?"\u672C\u6BB5\u5224\u5B9A\u4E3A\u300C\u6807\u9898/\u6807\u7B7E\u300D\uFF0C\u53EA\u7ED9\u77ED\u8BD1\u540D\uFF0C\u7981\u6B62\u8865\u53E5\u5B50\u3002":"\u5B8C\u6574\u7FFB\u8BD1\u672C\u6BB5\u6240\u6709\u53E5\u5B50\uFF0C\u4E00\u53E5\u4E0D\u6F0F\u3002"].join(`
-`),a=[`\u6587\u7AE0\uFF1A${this.currentImportTitle||""}`,n?`\u5168\u6587\u9AA8\u67B6\uFF1A
-${n}`:"",`\u672F\u8BED\u8868\uFF1A
-${this.aiGlossary(s)}`,e?`\u4E0A\u4E00\u6BB5\u7ED3\u5C3E\uFF08\u4EC5\u4F9B\u8854\u63A5\uFF0C\u522B\u7FFB\u8BD1\uFF09\uFF1A\u2026${e.slice(-120)}`:"",`\u672C\u6BB5\uFF08\u7B2C ${t.id} \u6BB5\uFF09\u539F\u6587\uFF1A
-${t.text}`].filter(Boolean).join(`
+${numbered}` }
+        ]);
+        const data = this.aiParse(raw);
+        const got = new Set((data.paragraphs || []).map((x) => Number(x.id)));
+        const missing = ids.filter((id) => !got.has(id));
+        if (missing.length) throw new Error(`\u7F3A\u6BB5\u843D ${missing.join(",")}`);
+        return {
+          type: data.type || "",
+          paragraphs: (data.paragraphs || []).map((x) => ({ id: Number(x.id), role: x.role || "", gist: x.gist || "" })),
+          terms: (data.terms || []).map(
+            (t) => typeof t === "string" ? { en: t.split(/→|=>|=/)[0].trim(), zh: (t.split(/→|=>|=/)[1] || "").trim() } : { en: t.en || t.english || t.term || "", zh: t.zh || t.chinese || t.translation || "" }
+          ).filter((t) => t.en && t.zh)
+        };
+      } catch (e) {
+        last = e.message;
+      }
+    }
+    throw new Error(last || "\u9AA8\u67B6\u751F\u6210\u5931\u8D25");
+  }
+  aiGlossary(outline) {
+    const base = [
+      { en: "S.K.I. / Street Kids International", zh: "\u56FD\u9645\u8857\u5934\u513F\u7AE5\u7EC4\u7EC7\uFF08S.K.I.\uFF09" },
+      { en: "micro-enterprise", zh: "\u5FAE\u578B\u4F01\u4E1A" },
+      { en: "credit", zh: "\u4FE1\u8D37" }
+    ];
+    return [...base, ...outline && outline.terms || []].map((t) => `${t.en} \u2192 ${t.zh}`).join("\n");
+  }
+  async aiTranslateOne(p, prevText, outline) {
+    const heading = isHeadingText(p.text);
+    const skeleton = (outline && outline.paragraphs || []).map((o) => `${o.id}. ${o.gist}`).join("\n");
+    const sys = [
+      '\u4F60\u662F\u96C5\u601D\u9605\u8BFB\u8BD1\u8005\u3002\u53EA\u5904\u7406\u7ED9\u5B9A\u8FD9\u4E00\u6BB5\uFF0C\u8F93\u51FA JSON\uFF1A{"theme":"\u672C\u6BB5\u4E2D\u6587\u5C0F\u6807\u9898\uFF08\u226412\u5B57\uFF09","zh":"\u672C\u6BB5\u5B8C\u6574\u4E2D\u6587\u7FFB\u8BD1"}',
+      "\u89C4\u5219\uFF1A\u4E0D\u5408\u5E76\u3001\u4E0D\u8DF3\u8FC7\u3001\u4E0D\u6269\u5199\u522B\u7684\u6BB5\u843D\uFF1B\u672F\u8BED\u6309\u672F\u8BED\u8868\uFF1B\u6570\u5B57\u3001\u4EBA\u540D\u3001\u673A\u6784\u540D\u7167\u5B9E\u3002",
+      heading ? "\u672C\u6BB5\u5224\u5B9A\u4E3A\u300C\u6807\u9898/\u6807\u7B7E\u300D\uFF0C\u53EA\u7ED9\u77ED\u8BD1\u540D\uFF0C\u7981\u6B62\u8865\u53E5\u5B50\u3002" : "\u5B8C\u6574\u7FFB\u8BD1\u672C\u6BB5\u6240\u6709\u53E5\u5B50\uFF0C\u4E00\u53E5\u4E0D\u6F0F\u3002"
+    ].join("\n");
+    const user = [
+      `\u6587\u7AE0\uFF1A${this.currentImportTitle || ""}`,
+      skeleton ? `\u5168\u6587\u9AA8\u67B6\uFF1A
+${skeleton}` : "",
+      `\u672F\u8BED\u8868\uFF1A
+${this.aiGlossary(outline)}`,
+      prevText ? `\u4E0A\u4E00\u6BB5\u7ED3\u5C3E\uFF08\u4EC5\u4F9B\u8854\u63A5\uFF0C\u522B\u7FFB\u8BD1\uFF09\uFF1A\u2026${prevText.slice(-120)}` : "",
+      `\u672C\u6BB5\uFF08\u7B2C ${p.id} \u6BB5\uFF09\u539F\u6587\uFF1A
+${p.text}`
+    ].filter(Boolean).join("\n\n");
+    let lastErr = "";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const raw = await this.aiChat([
+        { role: "system", content: sys + (lastErr ? `
+\u4E0A\u4E00\u6B21\u4E0D\u5408\u683C\uFF1A${lastErr}\uFF0C\u4FEE\u6B63\u540E\u91CD\u505A\u3002` : "") },
+        { role: "user", content: user }
+      ]);
+      try {
+        const data = this.aiParse(raw);
+        const zh = String(data.zh || "").trim();
+        if (!zh) throw new Error("zh \u4E3A\u7A7A");
+        if (heading && zh.length > Math.max(30, p.text.length * 3)) throw new Error("\u6807\u9898\u6BB5\u88AB\u6269\u5199");
+        if (!heading) {
+          const words = Math.max(1, p.text.split(/\s+/).filter(Boolean).length);
+          const ratio = zh.length / words;
+          if (ratio < 1) throw new Error(`\u8BD1\u6587\u8FC7\u77ED(${ratio.toFixed(2)})\uFF0C\u8BF7\u5B8C\u6574\u7FFB\u8BD1`);
+          if (ratio > 4) throw new Error(`\u8BD1\u6587\u8FC7\u957F(${ratio.toFixed(2)})\uFF0C\u53EA\u8BD1\u672C\u6BB5`);
+        }
+        return { theme: String(data.theme || "").trim(), zh };
+      } catch (e) {
+        lastErr = e.message;
+      }
+    }
+    throw new Error(lastErr || "\u7FFB\u8BD1\u5931\u8D25");
+  }
+  async aiExtractOne(p, zh, taken, perPara = 0) {
+    if (isHeadingText(p.text) || p.text.length < 120) return [];
+    const sys = [
+      `\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\u3002\u53EA\u4ECE\u672C\u6BB5\u6311 ${perPara ? `\u7EA6 ${perPara} \u4E2A` : "2\u20134 \u4E2A"}\u5BF9\u96C5\u601D\u6709\u7528\u7684\u8BCD\u6216\u642D\u914D\uFF0C\u8F93\u51FA JSON\uFF1A`,
+      '{"vocab":[{"word":"\u539F\u6587\u539F\u5F62","pos":"n./v./adj./phrase","meaning":"\u4E2D\u6587\u77ED\u91CA\u4E49\u226412\u5B57","note":"\u642D\u914D/\u540C\u4E49\u66FF\u6362\u226450\u5B57","category":"word \u6216 collocation"}]}',
+      "\u4E0D\u8981\u6574\u53E5\u89E3\u91CA\uFF1Bword \u5FC5\u987B\u5728\u539F\u6587\u9010\u5B57\u51FA\u73B0\uFF1B\u8DF3\u8FC7\u5DF2\u6709\u8BCD\u6761\u3002"
+    ].join("\n");
+    const user = [
+      `\u539F\u6587\uFF1A
+${p.text}`,
+      zh ? `\u8BD1\u6587\uFF1A
+${zh}` : "",
+      taken.length ? `\u5DF2\u6709\uFF1A${taken.join(", ")}` : ""
+    ].filter(Boolean).join("\n\n");
+    const raw = await this.aiChat([{ role: "system", content: sys }, { role: "user", content: user }]);
+    const data = this.aiParse(raw);
+    return (data.vocab || []).filter((v) => {
+      const w = String(v && v.word || "").trim();
+      if (!w || /[,;:()]/.test(w) || w.split(/\s+/).length > 3 || w.length > 24) return false;
+      if (w.split(/\s+/).filter((x) => /^[A-Z]/.test(x)).length >= 2) return false;
+      return p.text.toLowerCase().includes(w.toLowerCase());
+    }).map((v) => ({
+      key: String(v.word).toLowerCase(),
+      word: String(v.word),
+      phonetic: "",
+      pos: v.pos || "",
+      meaning: String(v.meaning || "").trim(),
+      note: String(v.note || "").trim(),
+      category: v.category === "collocation" ? "collocation" : "word"
+    }));
+  }
+  async aiPickVocabAll(material, { perPara = 3, onProgress = () => {
+  } } = {}) {
+    const seen = new Set(material.vocab.map((v) => String(v.key || v.word).toLowerCase()));
+    const taken = material.vocab.map((v) => v.word);
+    const total = material.paragraphs.length;
+    const added = [];
+    const fails = [];
+    for (let i = 0; i < total; i++) {
+      const p = material.paragraphs[i];
+      onProgress(`\u6311\u8BCD ${i + 1}/${total}`);
+      const zh = material.translations.find((t) => t.paragraphId === p.id)?.zh || "";
+      let list = [];
+      for (let attempt = 0; attempt < 2 && !list.length; attempt++) {
+        try {
+          list = await this.aiExtractOne(p, zh, taken, perPara);
+        } catch (e) {
+          if (attempt) fails.push(`\xB6${p.id}`);
+          else await new Promise((r) => setTimeout(r, 600));
+        }
+      }
+      for (const v of list) {
+        if (seen.has(v.key)) continue;
+        seen.add(v.key);
+        taken.push(v.word);
+        material.vocab.push(v);
+        added.push(v.word);
+      }
+    }
+    return { added, fails };
+  }
+  async aiRunPipeline(material, { withVocab = false, onProgress = () => {
+  } } = {}) {
+    const total = material.paragraphs.length;
+    onProgress(`\u9AA8\u67B6 0/1 \xB7 \u6BB5\u843D ${total}`);
+    let outline = { type: "", paragraphs: [], terms: [] };
+    try {
+      outline = await this.aiOutline(material);
+    } catch (e) {
+      console.warn("[elc] \u9AA8\u67B6\u5931\u8D25\uFF0C\u7EE7\u7EED\u9010\u6BB5\u7FFB\u8BD1", e);
+    }
+    onProgress(`\u9AA8\u67B6 1/1 \xB7 \u7FFB\u8BD1 0/${total}`);
+    const failures = [];
+    for (let i = 0; i < total; i++) {
+      const p = material.paragraphs[i];
+      onProgress(`\u7FFB\u8BD1 ${i + 1}/${total}`);
+      try {
+        const r = await this.aiTranslateOne(p, material.paragraphs[i - 1]?.text || "", outline);
+        p.theme = r.theme;
+        material.translations.push({ paragraphId: p.id, zh: r.zh });
+      } catch (e) {
+        failures.push(`\xB6${p.id}`);
+        console.warn("[elc] \u6BB5\u843D\u5931\u8D25", p.id, e);
+      }
+    }
+    if (withVocab) {
+      const taken = [];
+      const seen = /* @__PURE__ */ new Set();
+      for (let i = 0; i < total; i++) {
+        onProgress(`\u8BCD\u6761 ${i + 1}/${total}`);
+        try {
+          const list = await this.aiExtractOne(
+            material.paragraphs[i],
+            material.translations.find((t) => t.paragraphId === material.paragraphs[i].id)?.zh || "",
+            taken
+          );
+          for (const v of list) {
+            if (seen.has(v.key)) continue;
+            seen.add(v.key);
+            taken.push(v.word);
+            material.vocab.push(v);
+          }
+        } catch (e) {
+          console.warn("[elc] \u8BCD\u6761\u5931\u8D25", material.paragraphs[i].id, e);
+        }
+      }
+    }
+    onProgress(`\u5B8C\u6210 \xB7 ${material.translations.length}/${total} \u6BB5\u8BD1${failures.length ? `\uFF0C\u5931\u8D25 ${failures.join(" ")}` : ""}`);
+    return { translated: material.translations.length, failures };
+  }
+  async aiTitle(text) {
+    const sample = String(text || "").replace(/\s+/g, " ").trim().slice(0, 1200);
+    if (!sample) return "";
+    const sys = [
+      "\u4F60\u5728\u7ED9\u96C5\u601D\u5B66\u4E60\u6750\u6599\u8D77\u6807\u9898\u3002\u53EA\u8F93\u51FA\u6807\u9898\u672C\u8EAB\uFF0C\u4E0D\u52A0\u5F15\u53F7\u3001\u4E0D\u52A0\u89E3\u91CA\u3001\u4E0D\u52A0\u7F16\u53F7\u3002",
+      "\u89C4\u5219\uFF1A\u6B63\u6587\u4EE5\u4E2D\u6587\u4E3A\u4E3B\u65F6\uFF0C\u5FC5\u987B\u8F93\u51FA 8 \u5230 18 \u5B57\u7684\u4E2D\u6587\u6807\u9898\uFF0C\u4E25\u7981\u8F93\u51FA\u82F1\u6587\uFF1B\u6B63\u6587\u4EE5\u82F1\u6587\u4E3A\u4E3B\u65F6\uFF0C\u8F93\u51FA 4 \u5230 8 \u4E2A\u8BCD\u7684\u82F1\u6587\u6807\u9898\uFF0C\u5B9E\u8BCD\u9996\u5B57\u6BCD\u5927\u5199\u3002",
+      "\u793A\u4F8B\uFF1A\u4E2D\u6587\u6B63\u6587 \u2192 \u66FF\u4EE3\u7597\u6CD5\u8BFE\u7A0B\u5728\u6FB3\u6D32\u7684\u5174\u8D77\uFF1B\u82F1\u6587\u6B63\u6587 \u2192 Academic Counselling for Overseas Students\u3002",
+      "\u6807\u9898\u8981\u6982\u62EC\u4E3B\u9898\uFF0C\u4E0D\u8981\u51FA\u73B0 Q1\u3001Paragraph\u3001Section \u8FD9\u7C7B\u6807\u8BB0\u3002"
+    ].join("\n");
+    const raw = await this.aiChat(
+      [
+        { role: "system", content: sys },
+        { role: "user", content: sample }
+      ],
+      0.3,
+      this.scriptAiCfg()
+    );
+    return String(raw || "").trim().replace(/^["'“”「」《》]+|["'“”「」《》]+$/g, "").split("\n")[0].trim().slice(0, 60);
+  }
+  async saveAudioFile(file) {
+    const dir = `${this.base("listening")}/audio`;
+    if (!await this.app.vault.adapter.exists(dir)) await this.app.vault.createFolder(dir);
+    const raw = String(file.name || "audio.mp3").replace(/[\\/:*?"<>|]/g, "-");
+    const dot = raw.lastIndexOf(".");
+    const stem = dot > 0 ? raw.slice(0, dot) : raw;
+    const ext = dot > 0 ? raw.slice(dot) : ".mp3";
+    let name = `${stem}${ext}`;
+    let i = 1;
+    while (await this.app.vault.adapter.exists(`${dir}/${name}`)) {
+      name = `${stem}-${i}${ext}`;
+      i++;
+    }
+    const buf = await file.arrayBuffer();
+    await this.app.vault.adapter.writeBinary(`${dir}/${name}`, buf);
+    return `audio/${name}`;
+  }
+  async renameAudio(audioRel, title) {
+    const m = String(audioRel || "").match(/^audio\/(.+?)(\.[A-Za-z0-9]+)$/);
+    if (!m) return audioRel;
+    const ext = m[2];
+    const stem = slugify(title, "").slice(0, 60);
+    if (!stem || stem === m[1]) return audioRel;
+    const dir = `${this.base("listening")}/audio`;
+    const exists = (p) => this.app.vault.adapter.exists(p);
+    let name = `${stem}${ext}`;
+    let i = 1;
+    while (await exists(`${dir}/${name}`)) name = `${stem}-${i++}${ext}`;
+    const from = `${dir}/${m[1]}${ext}`;
+    if (!await exists(from)) return audioRel;
+    await this.app.vault.adapter.rename(from, `${dir}/${name}`);
+    return `audio/${name}`;
+  }
+  async writeMaterial(material, type = "reading", audioFile = "") {
+    const sub = type === "listening" ? "listening" : "reading";
+    const dir = this.base(sub);
+    if (!await this.app.vault.adapter.exists(dir)) {
+      try {
+        await this.app.vault.createFolder(dir);
+      } catch (e) {
+      }
+    }
+    let path = `${dir}/${slugify(material.title, material.id)}.md`;
+    if (await this.app.vault.adapter.exists(path)) path = `${dir}/${slugify(material.title, material.id)}-${material.id.slice(-6)}.md`;
+    const md = toMarkdown(material, { type: sub, audioFile: audioFile || "" });
+    await this.app.vault.create(path, md);
+    return path;
+  }
+  async ensureDir(path) {
+    const parts = String(path).split("/").filter(Boolean);
+    let cur = "";
+    for (const p of parts) {
+      cur = cur ? `${cur}/${p}` : p;
+      if (!await this.app.vault.adapter.exists(cur)) {
+        try {
+          await this.app.vault.createFolder(cur);
+        } catch (e) {
+        }
+      }
+    }
+  }
+  audioAbs(material) {
+    const file = String(material.audioFile || "").trim();
+    if (!file) return "";
+    const rel = `${this.base("listening")}/${file}`;
+    const basePath = this.app.vault.adapter.getBasePath ? this.app.vault.adapter.getBasePath() : "";
+    return basePath ? `${basePath}/${rel}` : "";
+  }
+  async runAlignment(material, { onLog = () => {
+  }, onChild = () => {
+  } } = {}) {
+    const audio = this.audioAbs(material);
+    if (!audio) throw new Error("\u8FD9\u7BC7\u6CA1\u6709\u672C\u5730\u97F3\u9891\uFF1A\u5148\u5728 audio \u5757\u586B\u5165 listening \u4E0B\u7684 mp3 \u8DEF\u5F84");
+    const scriptRel = `${this.manifest.dir}/asr-align.py`;
+    if (!await this.app.vault.adapter.exists(scriptRel)) {
+      throw new Error("\u7F3A\u5C11 asr-align.py\uFF1A\u91CD\u65B0\u6784\u5EFA\u63D2\u4EF6\uFF08node obsidian-plugin/build.mjs\uFF09");
+    }
+    const basePath = this.app.vault.adapter.getBasePath ? this.app.vault.adapter.getBasePath() : "";
+    if (!basePath) throw new Error("\u5F53\u524D vault \u4E0D\u5728\u672C\u5730\u6587\u4EF6\u7CFB\u7EDF\u4E0A\uFF0C\u65E0\u6CD5\u8FD0\u884C ASR");
+    const dir = `${this.base("_elc")}/asr`;
+    await this.ensureDir(dir);
+    const tag = String(material.id || "material").replace(/[^\w-]/g, "_");
+    const pfile = `${dir}/paragraphs-${tag}.json`;
+    const ofile = `${dir}/alignment-${tag}.json`;
+    const cache = `${dir}/cache`;
+    await this.app.vault.adapter.write(
+      pfile,
+      JSON.stringify(material.paragraphs.map((p) => ({ id: p.id, text: p.text })))
+    );
+    if (await this.app.vault.adapter.exists(ofile)) {
+      try {
+        await this.app.vault.adapter.remove(ofile);
+      } catch (e) {
+      }
+    }
+    const cmd = String(this.settings.asrCmd || "").trim();
+    const parts = (cmd.match(/(?:[^\s"]+|"[^"]*")+/g) || []).map((x) => x.replace(/"/g, ""));
+    if (!parts.length) throw new Error("\u8BBE\u7F6E\u91CC\u6CA1\u586B ASR \u547D\u4EE4");
+    const abs = (rel) => `${basePath}/${rel}`;
+    const model = this.settings.asrModel || "base.en";
+    const args = [
+      ...parts.slice(1),
+      abs(scriptRel),
+      "--audio",
+      audio,
+      "--paragraphs",
+      abs(pfile),
+      "--out",
+      abs(ofile),
+      "--cache",
+      abs(cache),
+      "--model",
+      model,
+      "--language",
+      "en"
+    ];
+    const { spawn } = require("child_process");
+    onLog(`$ ${cmd} asr-align.py --model ${model}`);
+    const env = { ...process.env };
+    env.PATH = `/opt/homebrew/bin:/usr/local/bin:${env.PATH || ""}`;
+    const child = spawn(parts[0], args, { cwd: basePath, env });
+    onChild(child);
+    const result = await new Promise((resolve, reject) => {
+      let stderr = "";
+      child.stdout.on("data", (b) => {
+        for (const line of String(b).split(/\r?\n/)) if (line.trim()) onLog(line.trim());
+      });
+      child.stderr.on("data", (b) => {
+        const t = String(b);
+        stderr = (stderr + t).slice(-2e3);
+        for (const line of t.split(/\r?\n/)) if (line.trim()) onLog(`! ${line.trim()}`);
+      });
+      child.on("error", (e) => {
+        reject(new Error(`\u542F\u52A8\u5931\u8D25\uFF1A${e.message}\uFF08\u68C0\u67E5\u8BBE\u7F6E\u91CC\u7684 ASR \u547D\u4EE4\uFF0C\u4F8B\u5982 /opt/homebrew/bin/uv run --with openai-whisper python\uFF09`));
+      });
+      child.on("close", (code, signal) => {
+        if (signal) return reject(new Error(`\u5DF2\u4E2D\u6B62\uFF08${signal}\uFF09`));
+        if (code !== 0) return reject(new Error(stderr.trim() || `ASR \u9000\u51FA\u7801 ${code}`));
+        resolve();
+      });
+    });
+    let alignment = {};
+    try {
+      alignment = JSON.parse(await this.app.vault.adapter.read(ofile));
+    } catch (e) {
+      throw new Error(`\u6CA1\u6709\u751F\u6210\u5BF9\u9F50\u7ED3\u679C\uFF1A${e.message}`);
+    }
+    await this.writeAlignment(material, alignment);
+    const lines = Object.values(alignment).reduce((n, arr) => n + arr.length, 0);
+    const ok = Object.values(alignment).reduce(
+      (n, arr) => n + arr.filter((x) => x.start !== null).length,
+      0
+    );
+    onLog(`\u5199\u5165 align \u5757\uFF1A${lines} \u53E5\uFF0C\u5176\u4E2D ${ok} \u53E5\u6709\u7CBE\u786E\u65F6\u95F4`);
+    this.library.loadedAt = 0;
+    return { alignment, total: lines, aligned: ok };
+  }
+  async writeAlignment(material, alignment) {
+    const file = this.app.vault.getAbstractFileByPath(material.path);
+    if (!file) throw new Error("\u627E\u4E0D\u5230\u6750\u6599\u6587\u4EF6");
+    const rows = [];
+    for (const p of material.paragraphs) {
+      for (const l of alignment[String(p.id)] || []) {
+        const cell = (v) => String(v === null || v === void 0 ? "" : v).replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
+        rows.push([p.id, cell(l.start), cell(l.end), cell(l.text)]);
+      }
+    }
+    const block = [
+      "<!-- elc:align -->",
+      "| p | start | end | text |",
+      "| --- | --- | --- | --- |",
+      ...rows.map((r) => `| ${r.join(" | ")} |`),
+      "<!-- /elc:align -->"
+    ].join("\n");
+    let md = await this.app.vault.read(file);
+    const re = /<!-- elc:align -->[\s\S]*?<!-- \/elc:align -->/;
+    if (re.test(md)) md = md.replace(re, block);
+    else md = `${md.replace(/\s*$/, "")}
 
-`),o="";for(let c=0;c<3;c++){let u=await this.aiChat([{role:"system",content:r+(o?`
-\u4E0A\u4E00\u6B21\u4E0D\u5408\u683C\uFF1A${o}\uFF0C\u4FEE\u6B63\u540E\u91CD\u505A\u3002`:"")},{role:"user",content:a}]);try{let l=this.aiParse(u),v=String(l.zh||"").trim();if(!v)throw new Error("zh \u4E3A\u7A7A");if(i&&v.length>Math.max(30,t.text.length*3))throw new Error("\u6807\u9898\u6BB5\u88AB\u6269\u5199");if(!i){let m=Math.max(1,t.text.split(/\s+/).filter(Boolean).length),y=v.length/m;if(y<1)throw new Error(`\u8BD1\u6587\u8FC7\u77ED(${y.toFixed(2)})\uFF0C\u8BF7\u5B8C\u6574\u7FFB\u8BD1`);if(y>4)throw new Error(`\u8BD1\u6587\u8FC7\u957F(${y.toFixed(2)})\uFF0C\u53EA\u8BD1\u672C\u6BB5`)}return{theme:String(l.theme||"").trim(),zh:v}}catch(l){o=l.message}}throw new Error(o||"\u7FFB\u8BD1\u5931\u8D25")}async aiExtractOne(t,e,s){if(nt(t.text)||t.text.length<120)return[];let i=["\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\u3002\u53EA\u4ECE\u672C\u6BB5\u6311 2\u20134 \u4E2A\u5BF9\u96C5\u601D\u6709\u7528\u7684\u8BCD\u6216\u642D\u914D\uFF0C\u8F93\u51FA JSON\uFF1A",'{"vocab":[{"word":"\u539F\u6587\u539F\u5F62","pos":"n./v./adj./phrase","meaning":"\u4E2D\u6587\u77ED\u91CA\u4E49\u226412\u5B57","note":"\u642D\u914D/\u540C\u4E49\u66FF\u6362\u226450\u5B57","category":"word \u6216 collocation"}]}',"\u4E0D\u8981\u6574\u53E5\u89E3\u91CA\uFF1Bword \u5FC5\u987B\u5728\u539F\u6587\u9010\u5B57\u51FA\u73B0\uFF1B\u8DF3\u8FC7\u5DF2\u6709\u8BCD\u6761\u3002"].join(`
-`),n=[`\u539F\u6587\uFF1A
-${t.text}`,e?`\u8BD1\u6587\uFF1A
-${e}`:"",s.length?`\u5DF2\u6709\uFF1A${s.join(", ")}`:""].filter(Boolean).join(`
-
-`),r=await this.aiChat([{role:"system",content:i},{role:"user",content:n}]);return(this.aiParse(r).vocab||[]).filter(o=>{let c=String(o&&o.word||"").trim();return!c||/[,;:()]/.test(c)||c.split(/\s+/).length>3||c.length>24||c.split(/\s+/).filter(u=>/^[A-Z]/.test(u)).length>=2?!1:t.text.toLowerCase().includes(c.toLowerCase())}).map(o=>({key:String(o.word).toLowerCase(),word:String(o.word),phonetic:"",pos:o.pos||"",meaning:String(o.meaning||"").trim(),note:String(o.note||"").trim(),category:o.category==="collocation"?"collocation":"word"}))}async aiRunPipeline(t,{withVocab:e=!1,onProgress:s=()=>{}}={}){let i=t.paragraphs.length;s(`\u9AA8\u67B6 0/1 \xB7 \u6BB5\u843D ${i}`);let n={type:"",paragraphs:[],terms:[]};try{n=await this.aiOutline(t)}catch(a){console.warn("[elc] \u9AA8\u67B6\u5931\u8D25\uFF0C\u7EE7\u7EED\u9010\u6BB5\u7FFB\u8BD1",a)}s(`\u9AA8\u67B6 1/1 \xB7 \u7FFB\u8BD1 0/${i}`);let r=[];for(let a=0;a<i;a++){let o=t.paragraphs[a];s(`\u7FFB\u8BD1 ${a+1}/${i}`);try{let c=await this.aiTranslateOne(o,t.paragraphs[a-1]?.text||"",n);o.theme=c.theme,t.translations.push({paragraphId:o.id,zh:c.zh})}catch(c){r.push(`\xB6${o.id}`),console.warn("[elc] \u6BB5\u843D\u5931\u8D25",o.id,c)}}if(e){let a=[],o=new Set;for(let c=0;c<i;c++){s(`\u8BCD\u6761 ${c+1}/${i}`);try{let u=await this.aiExtractOne(t.paragraphs[c],t.translations.find(l=>l.paragraphId===t.paragraphs[c].id)?.zh||"",a);for(let l of u)o.has(l.key)||(o.add(l.key),a.push(l.word),t.vocab.push(l))}catch(u){console.warn("[elc] \u8BCD\u6761\u5931\u8D25",t.paragraphs[c].id,u)}}}return s(`\u5B8C\u6210 \xB7 ${t.translations.length}/${i} \u6BB5\u8BD1${r.length?`\uFF0C\u5931\u8D25 ${r.join(" ")}`:""}`),{translated:t.translations.length,failures:r}}async writeMaterial(t,e="reading",s=""){let i=e==="listening"?"listening":"reading",n=this.base(i);if(!await this.app.vault.adapter.exists(n))try{await this.app.vault.createFolder(n)}catch{}let r=`${n}/${Z(t.title,t.id)}.md`;await this.app.vault.adapter.exists(r)&&(r=`${n}/${Z(t.title,t.id)}-${t.id.slice(-6)}.md`);let a=J(t,{type:i,audioFile:s||""});return await this.app.vault.create(r,a),r}async ensureDir(t){let e=String(t).split("/").filter(Boolean),s="";for(let i of e)if(s=s?`${s}/${i}`:i,!await this.app.vault.adapter.exists(s))try{await this.app.vault.createFolder(s)}catch{}}audioAbs(t){let e=String(t.audioFile||"").trim();if(!e)return"";let s=`${this.base("listening")}/${e}`,i=this.app.vault.adapter.getBasePath?this.app.vault.adapter.getBasePath():"";return i?`${i}/${s}`:""}async runAlignment(t,{onLog:e=()=>{},onChild:s=()=>{}}={}){let i=this.audioAbs(t);if(!i)throw new Error("\u8FD9\u7BC7\u6CA1\u6709\u672C\u5730\u97F3\u9891\uFF1A\u5148\u5728 audio \u5757\u586B\u5165 listening \u4E0B\u7684 mp3 \u8DEF\u5F84");let n=`${this.manifest.dir}/asr-align.py`;if(!await this.app.vault.adapter.exists(n))throw new Error("\u7F3A\u5C11 asr-align.py\uFF1A\u91CD\u65B0\u6784\u5EFA\u63D2\u4EF6\uFF08node obsidian-plugin/build.mjs\uFF09");let r=this.app.vault.adapter.getBasePath?this.app.vault.adapter.getBasePath():"";if(!r)throw new Error("\u5F53\u524D vault \u4E0D\u5728\u672C\u5730\u6587\u4EF6\u7CFB\u7EDF\u4E0A\uFF0C\u65E0\u6CD5\u8FD0\u884C ASR");let a=`${this.base("_elc")}/asr`;await this.ensureDir(a);let o=String(t.id||"material").replace(/[^\w-]/g,"_"),c=`${a}/paragraphs-${o}.json`,u=`${a}/alignment-${o}.json`,l=`${a}/cache`;if(await this.app.vault.adapter.write(c,JSON.stringify(t.paragraphs.map($=>({id:$.id,text:$.text})))),await this.app.vault.adapter.exists(u))try{await this.app.vault.adapter.remove(u)}catch{}let v=String(this.settings.asrCmd||"").trim(),m=(v.match(/(?:[^\s"]+|"[^"]*")+/g)||[]).map($=>$.replace(/"/g,""));if(!m.length)throw new Error("\u8BBE\u7F6E\u91CC\u6CA1\u586B ASR \u547D\u4EE4");let y=$=>`${r}/${$}`,b=this.settings.asrModel||"base.en",h=[...m.slice(1),y(n),"--audio",i,"--paragraphs",y(c),"--out",y(u),"--cache",y(l),"--model",b,"--language","en"],{spawn:d}=require("child_process");e(`$ ${v} asr-align.py --model ${b}`);let p={...process.env};p.PATH=`/opt/homebrew/bin:/usr/local/bin:${p.PATH||""}`;let f=d(m[0],h,{cwd:r,env:p});s(f);let x=await new Promise(($,E)=>{let A="";f.stdout.on("data",B=>{for(let N of String(B).split(/\r?\n/))N.trim()&&e(N.trim())}),f.stderr.on("data",B=>{let N=String(B);A=(A+N).slice(-2e3);for(let P of N.split(/\r?\n/))P.trim()&&e(`! ${P.trim()}`)}),f.on("error",B=>{E(new Error(`\u542F\u52A8\u5931\u8D25\uFF1A${B.message}\uFF08\u68C0\u67E5\u8BBE\u7F6E\u91CC\u7684 ASR \u547D\u4EE4\uFF0C\u4F8B\u5982 /opt/homebrew/bin/uv run --with openai-whisper python\uFF09`))}),f.on("close",(B,N)=>{if(N)return E(new Error(`\u5DF2\u4E2D\u6B62\uFF08${N}\uFF09`));if(B!==0)return E(new Error(A.trim()||`ASR \u9000\u51FA\u7801 ${B}`));$()})}),k={};try{k=JSON.parse(await this.app.vault.adapter.read(u))}catch($){throw new Error(`\u6CA1\u6709\u751F\u6210\u5BF9\u9F50\u7ED3\u679C\uFF1A${$.message}`)}await this.writeAlignment(t,k);let T=Object.values(k).reduce(($,E)=>$+E.length,0),C=Object.values(k).reduce(($,E)=>$+E.filter(A=>A.start!==null).length,0);return e(`\u5199\u5165 align \u5757\uFF1A${T} \u53E5\uFF0C\u5176\u4E2D ${C} \u53E5\u6709\u7CBE\u786E\u65F6\u95F4`),this.library.loadedAt=0,{alignment:k,total:T,aligned:C}}async writeAlignment(t,e){let s=this.app.vault.getAbstractFileByPath(t.path);if(!s)throw new Error("\u627E\u4E0D\u5230\u6750\u6599\u6587\u4EF6");let i=[];for(let o of t.paragraphs)for(let c of e[String(o.id)]||[]){let u=l=>String(l??"").replace(/\|/g,"\\|").replace(/[\r\n]+/g," ");i.push([o.id,u(c.start),u(c.end),u(c.text)])}let n=["<!-- elc:align -->","| p | start | end | text |","| --- | --- | --- | --- |",...i.map(o=>`| ${o.join(" | ")} |`),"<!-- /elc:align -->"].join(`
-`),r=await this.app.vault.read(s),a=/<!-- elc:align -->[\s\S]*?<!-- \/elc:align -->/;a.test(r)?r=r.replace(a,n):r=`${r.replace(/\s*$/,"")}
-
-${n}
-`,await this.app.vault.modify(s,r),t.alignment=e,this.library.loadedAt=0}},X=class extends w.ItemView{constructor(t,e){super(t),this.plugin=e,this.mode="home",this.kind="reading",this.current=null,this.loopRange=null,this.vocabQueue=null,this._audioHandlers=[]}getViewType(){return V}getDisplayText(){return"\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3"}getIcon(){return"book-open"}async onOpen(){this.root=this.containerEl.children[1],this.root.addClass("elc-root"),this.root.style.userSelect="text",this.root.style.webkitUserSelect="text",this.mountSelectionTip(),await this.render()}async onClose(){this.detachAudio(),this.plugin.audio&&this.plugin.audio.pause(),this.stopVocab(),this.selTip&&this.selTip.remove(),this.selTip=null}detachAudio(){let t=this.plugin.audio;if(t)for(let[e,s]of this._audioHandlers)t.removeEventListener(e,s);this._audioHandlers=[]}mountSelectionTip(){let t=document.createElement("button");t.className="elc-sel-tip",t.textContent="+ \u8BCD\u6761",t.style.display="none",t.addEventListener("mousedown",e=>e.preventDefault()),t.onclick=()=>this.addVocabFromSelection(),document.body.appendChild(t),this.selTip=t,this.registerDomEvent(document,"mouseup",()=>setTimeout(()=>this.updateSelectionTip(),30)),this.registerDomEvent(this.root,"mouseup",()=>setTimeout(()=>this.updateSelectionTip(),30)),this.registerDomEvent(document,"selectionchange",()=>setTimeout(()=>this.updateSelectionTip(),70)),this.registerDomEvent(this.root,"scroll",()=>this.hideSelectionTip(),!0)}logSelection(t){try{let e=String(t.text||"");if(!e||e===this._lastSelLog)return;this._lastSelLog=e;let s=require("fs"),i=this.app.vault.adapter.getBasePath?this.app.vault.adapter.getBasePath():"";if(!i)return;let n=`${new Date().toISOString()} root=${this.root?this.root.className:"-"} para=${t.para} inRoot=${t.inRoot} len=${e.length} text=${e.slice(0,40)}
-`;s.appendFileSync(`${i}/_elc/selection.log`,n)}catch{}}hideSelectionTip(){this.selTip&&(this.selTip.style.display="none"),this.selPayload=null}updateSelectionTip(){let t=this.selTip;if(!t||this.suppressTip)return;if(!this.current)return this.hideSelectionTip();let e=document.getSelection();if(!e||e.isCollapsed||!e.rangeCount)return this.hideSelectionTip();let s=e.getRangeAt(0),i=o=>{let c=o&&o.nodeType===3?o.parentElement:o;return c&&c.closest?c.closest(xt):null},n=i(s.startContainer)||i(s.endContainer),r=e.toString().replace(/\s+/g," ").trim();if(r=r.replace(/^[\s\"'“”‘’(]+|[\s\"'“”‘’;,.!?)]+$/g,"").trim(),this.logSelection({text:r,para:!!n,inRoot:!!(n&&this.root.contains(n))}),!n||!this.root.contains(n))return this.hideSelectionTip();if(!r||r.length>60)return this.hideSelectionTip();let a=s.getBoundingClientRect();if(!a.width&&!a.height){let o=s.getClientRects()[0];o&&(a=o)}if(!a.width&&!a.height)return this.hideSelectionTip();this.selPayload={text:r,context:(n.textContent||"").trim(),para:n},t.textContent="+ \u8BCD\u6761",/\s/.test(r)||this.plugin.lookupWord(r).then(o=>{if(!o||!this.selPayload||this.selPayload.text!==r)return;let c=[o.cefr,o.awl?`AWL${o.awl}`:""].filter(Boolean).join(" \xB7 ");c&&S(t,`+ \u8BCD\u6761 \xB7 ${c}`)}).catch(()=>{}),t.style.display="block",t.style.left=`${Math.min(window.innerWidth-120,Math.max(8,a.left+a.width/2-40))}px`,t.style.top=`${Math.max(8,a.top-40)}px`}addVocabFromSelection(){let t=this.selPayload;!t||!this.current||(this.hideSelectionTip(),this.openAddVocab(t.text,t.context))}sayText(t,e="zh-CN"){return new Promise(s=>{if(!t||typeof speechSynthesis>"u")return s();try{let i=new SpeechSynthesisUtterance(t);i.lang=e,i.rate=.95,i.onend=()=>s(),i.onerror=()=>s(),speechSynthesis.speak(i),setTimeout(s,Math.max(4e3,t.length*260))}catch{s()}})}async speakAsync(t,e){let s=M(t);if(!s)return;let i=String(e||"").startsWith("en"),n=this.vocabQueue;try{let r=await this.plugin.ttsUrl(s,e);if(this.vocabQueue!==n||n?.paused)return;let a=new Audio(r);this.ttsAudio=a,await new Promise(o=>{a.onended=o,a.onerror=o,a.play().catch(o)}),this.ttsAudio=null;return}catch{this.ttsAudio=null}await this.sayText(s,i?"en-US":"zh-CN")}async vocabKeyText(t){let e=await this.plugin.lookupWord(t.word),s=[];return e?.cefr&&s.push(`\u6B27\u6D32\u8BED\u8A00\u5171\u540C\u53C2\u8003\u6846\u67B6 ${e.cefr} \u7EA7`),e?.awl&&s.push(`\u5B66\u672F\u8BCD\u8868\u7B2C ${e.awl} \u7EA7`),s.join("\uFF0C")}playVocabList(t,e,s=0){if(this.stopVocab(),!t.length)return;let i={list:t,i:Math.max(0,s),paused:!1,audio:null,ui:e,run:0,step:null};this.vocabQueue=i,S(e.btn,"\u6682\u505C"),e.btn.addClass("is-on");let n=async()=>{let r=++i.run,a=()=>this.vocabQueue===i&&i.run===r&&!i.paused;if(!a())return;if(i.i>=i.list.length){this.stopVocab(),S(e.now,`\u5171 ${i.list.length} \u4E2A\u8BCD\u6761`);return}let o=i.list[i.i];S(e.now,`${i.i+1} / ${i.list.length} \xB7 ${o.word}`);let c=this.plugin.settings.vocabSayOrigin!==!1;if(c){let m=new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(o.word)}&type=1`);if(i.audio=m,await new Promise(y=>{m.onended=()=>y(),m.onerror=()=>y(),m.play().catch(()=>y())}),!a())return}let u=this.plugin.vocabScripts?.[String(o.word||"").toLowerCase()],l=this.plugin.settings.ttsVoiceZh||"zh-CN-XiaoxiaoNeural",v=this.plugin.settings.ttsVoiceEn||"en-GB-SoniaNeural";if(u&&(u.zh||u.en)){if(u.zh&&await this.speakAsync(u.zh,l),!a()||(c&&u.en&&await this.speakAsync(u.en,v),!a())||(c&&u.zh2&&await this.speakAsync(u.zh2,l),!a()))return}else{if(this.plugin.settings.vocabSayMeaning){let m=[o.pos,o.meaning].filter(Boolean).join("\uFF0C");if(m&&await this.speakAsync(m,l),!a())return}if(this.plugin.settings.vocabSayKey){let m=await this.vocabKeyText(o),y=[o.note,m].filter(Boolean).join("\u3002");if(y&&await this.speakAsync(y,l),!a())return}}i.i++,setTimeout(()=>{a()&&n()},300)};i.step=n,n()}stopVocab(){let t=this.vocabQueue;t?.audio&&(t.audio.onended=null,t.audio.onerror=null,t.audio.pause()),this.ttsAudio&&(this.ttsAudio.pause(),this.ttsAudio=null),typeof speechSynthesis<"u"&&speechSynthesis.cancel(),t?.ui?.btn&&(S(t.ui.btn,"\u64AD\u653E\u8BCD\u6761"),t.ui.btn.removeClass("is-on")),this.vocabQueue=null}async refreshCurrent(){let t=this.current;if(!t)return;let e=await this.plugin.loadLibrary(!0),s=[...e.reading,...e.listening].find(i=>i.path===t.path);s&&(this.current=s),this.render()}openAddVocab(t="",e=""){let s=this.current;s&&(this.suppressTip=!0,setTimeout(()=>this.suppressTip=!1,500),new F(this.app,this.plugin,s,t,e,()=>this.refreshCurrent()).open())}async render(){let t=this.root;if(!t)return;this.detachAudio(),this.stopVocab(),this.audioStopAt=null,this.curRow=null,this.follow=!0,t.empty();let e=t.createEl("div",{cls:"elc-head"}),s=e.createEl("div",{cls:"elc-title",text:"\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3"});s.onclick=()=>this.go("home");let i=e.createEl("button",{cls:"elc-icon-btn",text:"\u21BB"});i.title="\u91CD\u65B0\u8BFB\u53D6 Markdown",i.onclick=async()=>{await this.plugin.loadLibrary(!0),this.render()};let n=t.createEl("div",{cls:"elc-body"});if(this.mode==="article"||this.mode==="listen"){await this.renderDetail(n);return}let r=n.createEl("div",{cls:"elc-tabs"});for(let[a,o]of[["home","\u9996\u9875"],["reading","\u9605\u8BFB"],["listening","\u542C\u529B"]]){let c=r.createEl("button",{cls:"elc-tab",text:o});this.mode===a&&c.addClass("is-on"),c.onclick=()=>this.go(a)}this.mode==="home"?await this.renderHome(n):await this.renderList(n,this.mode)}go(t){this.mode=t,this.current=null,this.plugin.audio&&this.plugin.audio.pause(),this.stopVocab(),this.render()}openItem(t,e){this.kind=t,this.current=e,this.mode=t==="listening"?"listen":"article",this.render()}async renderHome(t){let e=await this.plugin.loadLibrary(),s=await this.plugin.loadFavorites();await this.plugin.loadVocabScripts();let i=t.createEl("div",{cls:"elc-home-actions"}),n=i.createEl("button",{cls:"elc-tab elc-import-btn",text:"+ \u5BFC\u5165\u6750\u6599"});n.onclick=()=>new q(this.app,this.plugin,"reading",async l=>{let v=await this.plugin.loadLibrary(!0),m=[...v.reading,...v.listening].find(y=>y.path===l);m&&this.openItem(m.type==="listening"?"listening":"reading",m)}).open(),i.createEl("span",{cls:"elc-home-hint",text:"\u5BFC\u5165\u4F1A\u5728\u8FD9\u4E2A\u76EE\u5F55\u91CC\u751F\u6210\u4E00\u4E2A Markdown"});let r=t.createEl("div",{cls:"elc-stats"});for(let[l,v]of[[e.reading.length,"\u9605\u8BFB"],[e.listening.length,"\u542C\u529B"],[e.reading.reduce((m,y)=>m+y.vocab.length,0)+e.listening.reduce((m,y)=>m+y.vocab.length,0),"\u8BCD\u6761"],[s.length,"\u751F\u8BCD\u672C"]]){let m=r.createEl("div",{cls:"elc-stat"});m.createEl("b",{text:String(l)}),m.createEl("span",{text:v})}let a=[...e.reading,...e.listening].filter(l=>(l.vocab||[]).length).map(l=>({path:l.path,label:`${l.seq?`${l.seq} \xB7 `:""}${l.title}\uFF08${l.vocab.length}\uFF09`,items:l.vocab})),o=[],c=new Set;for(let l of a)for(let v of l.items){let m=String(v.word||"").toLowerCase();!m||c.has(m)||(c.add(m),o.push(v))}if(o.length){let l=t.createEl("div",{cls:"elc-vplayer"}),v=l.createEl("div",{cls:"elc-vplayer-row"}),m=v.createEl("button",{cls:"elc-tab elc-import-btn",text:"\u64AD\u653E\u8BCD\u6761"}),y=v.createEl("select",{cls:"elc-select"}),b=(C,$)=>{let E=document.createElement("option");E.value=C,E.textContent=$,y.appendChild(E)};b("__all",`\u5168\u90E8\uFF08${o.length}\uFF09`);for(let C of a)b(C.path,C.label);let h=l.createEl("div",{cls:"elc-vplayer-now",text:`\u5171 ${o.length} \u4E2A\u8BCD\u6761`}),d=l.createEl("div",{cls:"elc-vplayer-opts"}),p=(C,$)=>{let E=d.createEl("label",{cls:"elc-skip"}),A=E.createEl("input",{type:"checkbox"});A.checked=!!this.plugin.settings[$],E.createEl("span",{text:C}),A.onchange=async()=>{this.plugin.settings[$]=A.checked,await this.plugin.saveSettings()}};p("\u5FF5\u539F\u6587","vocabSayOrigin"),p("\u8BFB\u91CA\u4E49","vocabSayMeaning"),p("\u8BFB\u96C5\u601D\u91CD\u70B9","vocabSayKey");let f=d.createEl("button",{cls:"elc-btn",text:"\u7F16\u8F91\u6717\u8BFB\u7A3F"});f.onclick=()=>{this.stopVocab(),new I(this.app,this.plugin,T()).open()};let x=Object.keys(this.plugin.vocabScripts||{}).length>0,k=d.createEl("button",{cls:"elc-btn",text:x?"\u91CD\u65B0\u751F\u6210\u6717\u8BFB\u7A3F":"\u751F\u6210\u6717\u8BFB\u7A3F"});k.onclick=async()=>{if(!this.plugin.settings.aiKey){new w.Notice("\u5148\u5728\u8BBE\u7F6E\u91CC\u586B AI Key");return}k.disabled=!0;let C=[...e.reading,...e.listening].flatMap($=>$.sentenceTranslations||[]);try{await this.plugin.generateVocabScripts(o,$=>S(k,$),{force:!0}),new w.Notice("\u6717\u8BFB\u7A3F\u5DF2\u91CD\u65B0\u751F\u6210")}catch($){let E=String($?.message||$).slice(0,80);try{let A=await this.plugin.buildLocalScripts(o,C);new w.Notice(`AI \u4E0D\u53EF\u7528\uFF08${E}\uFF09\uFF0C\u5DF2\u7528\u672C\u5730\u6A21\u677F\u8865 ${A} \u6761\uFF0C\u53EF\u76F4\u63A5\u7F16\u8F91\u6216\u660E\u5929\u518D\u8BD5`)}catch{new w.Notice(`\u751F\u6210\u5931\u8D25\uFF1A${E}`)}}finally{k.disabled=!1,S(k,x?"\u91CD\u65B0\u751F\u6210\u6717\u8BFB\u7A3F":"\u751F\u6210\u6717\u8BFB\u7A3F")}};let T=()=>y.value==="__all"?o:a.find(C=>C.path===y.value)?.items||[];m.onclick=()=>{let C=this.vocabQueue;if(C&&!C.paused){C.paused=!0,C.run++,C.audio?.pause(),this.ttsAudio&&(this.ttsAudio.pause(),this.ttsAudio=null),typeof speechSynthesis<"u"&&speechSynthesis.cancel(),S(m,"\u7EE7\u7EED"),m.removeClass("is-on");return}if(C&&C.paused){C.paused=!1,S(m,"\u6682\u505C"),m.addClass("is-on"),C.step?.();return}this.playVocabList(T(),{btn:m,now:h})},y.onchange=()=>{this.stopVocab(),S(h,`\u5171 ${T().length} \u4E2A\u8BCD\u6761`)}}let u=(l,v,m,y)=>{if(t.createEl("div",{cls:"elc-sec-title",text:l}),!m.length){t.createEl("div",{cls:"elc-empty",text:"\u8FD9\u4E2A\u76EE\u5F55\u91CC\u8FD8\u6CA1\u6709\u6750\u6599"});return}for(let b of m){let h=t.createEl("div",{cls:"elc-card"});H(h,b,"elc-card-title"),h.createEl("div",{cls:"elc-card-meta",text:y(b)}),h.onclick=()=>this.openItem(v,b)}};u("\u96C5\u601D\u9605\u8BFB","reading",e.reading,l=>`${l.paragraphs.length} \u6BB5 \xB7 ${l.vocab.length} \u8BCD\u6761 \xB7 ${l.translations.length} \u6BB5\u8BD1\u6587`),u("\u96C5\u601D\u542C\u529B","listening",e.listening,l=>`${l.paragraphs.length} \u6BB5 \xB7 ${l.vocab.length} \u8BCD\u6761 \xB7 ${Object.keys(l.alignment).length} \u6BB5\u5E26\u65F6\u95F4\u6233`),t.createEl("div",{cls:"elc-foot",text:"\u6750\u6599\u6765\u81EA vault \u91CC\u7684 Markdown\uFF1B\u8BCD\u6761\u8868\u624B\u6539\u5373\u751F\u6548\u3002"})}async renderList(t,e){let s=await this.plugin.loadLibrary(),i=e==="reading"?s.reading:s.listening;for(let n of i){let r=t.createEl("div",{cls:"elc-card"});H(r,n,"elc-card-title");let a=e==="reading"?`${n.paragraphs.length} \u6BB5 \xB7 ${n.vocab.length} \u8BCD\u6761 \xB7 ${n.translations.length} \u6BB5\u8BD1\u6587`:`${n.paragraphs.length} \u6BB5 \xB7 ${n.vocab.length} \u8BCD\u6761 \xB7 ${n.audioFile?"\u6709\u97F3\u9891":"\u65E0\u97F3\u9891"} \xB7 ${Object.values(n.alignment).flat().filter(o=>o.start!==null).length} \u53E5\u65F6\u95F4\u6233`;r.createEl("div",{cls:"elc-card-meta",text:a}),r.onclick=()=>this.openItem(e,n)}i.length||t.createEl("div",{cls:"elc-empty",text:"\u8FD8\u6CA1\u6709\u6750\u6599"})}async renderDetail(t){let e=this.current;if(!e)return this.go("home");let s=t.createEl("div",{cls:"elc-detail-bar"}),i=s.createEl("button",{cls:"elc-icon-btn",text:"\u2039"});i.onclick=()=>this.go(this.kind==="listening"?"listening":"reading");let n=s.createEl("div",{cls:"elc-path",text:e.path});n.onclick=()=>this.app.workspace.openLinkText(e.path,"",!1),H(t,e,"elc-detail-title"),t.createEl("div",{cls:"elc-detail-src",text:`${e.source==="not-provided"?"Section":e.source} \xB7 ${e.paragraphs.length} \u6BB5`}),this.kind==="listening"&&await this.renderPlayer(t,e);let r=t.createEl("div",{cls:"elc-tools"}),a=r.createEl("button",{cls:"elc-btn",text:this.plugin.settings.showZh?"\u9690\u85CF\u8BD1\u6587":"\u663E\u793A\u8BD1\u6587"});a.onclick=async()=>{this.plugin.settings.showZh=!this.plugin.settings.showZh,await this.plugin.saveSettings(),this.render()};let o=r.createEl("button",{cls:"elc-btn",text:e.translations.length?"\u66F4\u65B0\u8BD1\u6587":"\u751F\u6210\u8BD1\u6587"});o.onclick=async()=>{if(!this.plugin.settings.aiKey){new w.Notice("\u5148\u5728\u8BBE\u7F6E\u91CC\u586B AI Key");return}let b=o.textContent;o.disabled=!0,e.translations=[];try{await this.plugin.aiRunPipeline(e,{onProgress:d=>S(o,d)});let h=J(e,{type:this.kind==="listening"?"listening":"reading",audioFile:e.audioFile||""});await this.app.vault.adapter.write(e.path,h),await this.refreshCurrent(),new w.Notice("\u8BD1\u6587\u5DF2\u5199\u5165 Markdown")}catch(h){new w.Notice(`\u751F\u6210\u8BD1\u6587\u5931\u8D25\uFF1A${h.message||h}`),S(o,b)}finally{o.disabled=!1}};let c=r.createEl("button",{cls:"elc-btn",text:"\uFF0B \u8BCD\u6761"});c.onclick=()=>this.openAddVocab("","");let u=r.createEl("button",{cls:"elc-btn",text:`\u8BCD\u6761 ${e.vocab.length}`});if(u.onclick=()=>this.scrollToVocab(),this.kind==="listening"&&e.audioFile&&$t()){let b=Object.values(e.alignment||{}).some(d=>d.some(p=>p.start!==null)),h=r.createEl("button",{cls:"elc-btn",text:b?"\u91CD\u65B0\u5BF9\u9F50":"\u81EA\u52A8\u5BF9\u9F50"});h.title="whisper \u8BC6\u522B\u97F3\u9891 \u2192 \u4E0E\u539F\u6587\u53E5\u5B50\u5BF9\u9F50 \u2192 \u5199\u56DE align \u5757",h.onclick=()=>new Q(this.app,this.plugin,e,()=>this.refreshCurrent()).open()}let l=[];if(this.kind==="listening"&&e.alignment)for(let b of e.paragraphs)for(let h of e.alignment[String(b.id)]||[])l.push(h);let v=new Map;l.forEach((b,h)=>{if(!Number.isFinite(b.end))return;let d=l[h+1],p=d&&Number.isFinite(d.start)?d.start-.05:1/0;v.set(b,Math.max(b.end+.1,Math.min(b.end+.6,p)))});for(let b of e.paragraphs){let h=t.createEl("div",{cls:"elc-para"});if(this.kind==="listening"&&e.alignment?.[String(b.id)]){let p=h.createEl("div",{cls:"elc-sns"});for(let f of e.alignment[String(b.id)]){let x=p.createEl("div",{cls:"elc-sn-row"});if(f.start!==null&&f.end!==null){let k=x.createEl("button",{cls:"elc-sn-time",text:U(f.start)}),T=v.get(f);k.onclick=()=>this.seek(f.start,f.end,T);let C=x.createEl("span",{cls:"elc-sn-text"});rt(C,f.text,e.vocab,$=>new D(this.app,this.plugin,$,e.title,e,()=>this.refreshCurrent()).open()),x.dataset.start=String(f.start),x.dataset.end=String(f.end),x.onclick=$=>{$.target.closest?.("button, .elc-vocab-hit")||window.getSelection()?.toString().trim()||this.seek(f.start,f.end,T)}}else x.createEl("span",{cls:"elc-sn-text is-dim",text:f.text})}}else{let p=h.createEl("div",{cls:"elc-para-text"});rt(p,b.text,e.vocab,f=>new D(this.app,this.plugin,f,e.title,e,()=>this.refreshCurrent()).open())}let d=e.translations.find(p=>String(p.paragraphId)===String(b.id));this.plugin.settings.showZh&&d?.zh&&h.createEl("div",{cls:"elc-para-zh",text:d.zh})}let m=t.createEl("div",{cls:"elc-vocab"});m.id="elc-vocab",m.createEl("div",{cls:"elc-sec-title",text:`\u672C\u7BC7\u8BCD\u6761 \xB7 ${e.vocab.length}`}),m.createEl("div",{cls:"elc-sec-hint",text:"\u70B9\u4EFB\u4E00\u8BCD\u6761\u770B\u97F3\u6807\u3001\u91CA\u4E49\u3001\u4F8B\u53E5\u4E0E\u53D1\u97F3"});let y=m.createEl("div",{cls:"elc-chips"});for(let b of e.vocab){let h=y.createEl("button",{cls:"elc-chip"}),d=h.createEl("div",{cls:"elc-chip-head"});d.createEl("b",{text:b.word}),b.phonetic&&d.createEl("i",{cls:"elc-chip-ipa",text:b.phonetic}),h.createEl("span",{text:ct(b.meaning)}),h.onclick=()=>new D(this.app,this.plugin,b,e.title,e,()=>this.refreshCurrent()).open()}e.vocab.length||m.createEl("div",{cls:"elc-empty",text:"\u8FD9\u7BC7\u6CA1\u6709\u8BCD\u6761"})}scrollToVocab(){this.root.querySelector("#elc-vocab")?.scrollIntoView({behavior:"smooth",block:"start"})}setFollow(t){this.follow=t;let e=this.root?.querySelector(".elc-fab-back");e&&e.toggleClass("is-on",!t)}async renderPlayer(t,e){if(!e.audioFile){t.createEl("div",{cls:"elc-empty",text:"\u8FD9\u4EFD\u6750\u6599\u6CA1\u6709\u97F3\u9891"});return}let s=e.path.replace(/[^/]+$/,"")+e.audioFile,i;try{i=this.app.vault.adapter.getResourcePath(s)}catch{t.createEl("div",{cls:"elc-empty",text:`\u97F3\u9891\u8DEF\u5F84\u65E0\u6548\uFF1A${s}`});return}let n=Tt(e),r=t.createEl("div",{cls:"elc-player"}),a=this.plugin.audio;(!a||this.plugin.audioSrc!==i)&&(a&&a.pause(),a=new Audio(i),a.preload="metadata",this.plugin.audio=a,this.plugin.audioSrc=i),a.playbackRate=this.plugin.rate||1,this.audioStopAt=null;let o=r.createEl("div",{cls:"elc-player-row"}),c=o.createEl("button",{cls:"elc-play"}),u=this.root.createEl("button",{cls:"elc-fab"});u.title="\u64AD\u653E / \u6682\u505C";let l=this.root.createEl("button",{cls:"elc-fab elc-fab-back"});l.title="\u56DE\u5230\u5F53\u524D\u6717\u8BFB\u4F4D\u7F6E",(0,w.setIcon)(c,"play"),(0,w.setIcon)(u,"play"),(0,w.setIcon)(l,"target"),l.onclick=()=>{this.setFollow(!0),this.curRow?.scrollIntoView({block:"center",behavior:"smooth"})},t.addEventListener("wheel",()=>{this.follow&&this.setFollow(!1)},{passive:!0});let v=o.createEl("span",{cls:"elc-time",text:"00:00"}),m=o.createEl("div",{cls:"elc-bar"}),y=m.createEl("i"),b=o.createEl("span",{cls:"elc-time",text:"--:--"}),h=()=>{let $=a.duration||e.duration||0;if(y.style.width=$?`${Math.min(100,a.currentTime/$*100)}%`:"0%",S(v,U(a.currentTime)),$&&S(b,U($)),this.loopRange&&this.loopRange.on&&a.currentTime>=this.loopRange.end?(a.currentTime=this.loopRange.start,this.audioStopAt=null,a.play()):this.audioStopAt!==null&&a.currentTime>=this.audioStopAt&&(this.audioStopAt=null,a.pause()),this.plugin.settings.skipIntro&&n.length&&!(this.loopRange&&this.loopRange.on)){let A=n[0],B=n[n.length-1],N=a.currentTime;if(N<A.start-.2)a.currentTime=A.start;else if(N>=B.end+.6)this.audioStopAt=null,a.pause();else for(let P=0;P<n.length-1;P++){let z=n[P].end+.6,K=n[P+1].start;if(K-z>3&&N>=z&&N<K-.2){a.currentTime=K;break}}}let E=null;for(let A of this.root.querySelectorAll(".elc-sn-row")){let B=Number(A.dataset.start),N=Number(A.dataset.end),P=Number.isFinite(B)&&a.currentTime>=B&&a.currentTime<=N;A.toggleClass("is-on",P),P&&(E=A)}E&&E!==this.curRow&&(this.curRow=E,this.follow&&E.scrollIntoView({block:"center",behavior:"smooth"}))},d=$=>{(0,w.setIcon)(c,$?"pause":"play"),(0,w.setIcon)(u,$?"pause":"play"),u.toggleClass("is-playing",$)},p=()=>{if(a.paused){this.audioStopAt=null,this.setFollow(!0);let $=n[n.length-1];this.plugin.settings.skipIntro&&$&&a.currentTime>=$.end+.6&&(a.currentTime=n[0].start),a.play()}else a.pause()},f=($,E)=>{a.addEventListener($,E),this._audioHandlers.push([$,E])};c.onclick=p,u.onclick=p,f("timeupdate",h),f("loadedmetadata",h),f("play",()=>d(!0)),f("pause",()=>d(!1)),f("ended",()=>{this.audioStopAt=null,d(!1)}),h(),d(!a.paused),m.onclick=$=>{let E=a.duration||e.duration||0;if(!E)return;let A=m.getBoundingClientRect();a.currentTime=Math.max(0,Math.min(E,($.clientX-A.left)/A.width*E)),h()};let x=r.createEl("div",{cls:"elc-player-tools"}),k=($,E)=>{let A=x.createEl("button",{cls:"elc-btn",text:$});return A.onclick=E,A};k("\xAB 15s",()=>a.currentTime=Math.max(0,a.currentTime-15)),k("15s \xBB",()=>a.currentTime=a.currentTime+15);let T=k(`${this.plugin.rate||1}x`,()=>{let $=this.plugin.rate||1;this.plugin.rate=$===1?.75:$===.75?1.25:$===1.25?1.5:1,a.playbackRate=this.plugin.rate,S(T,`${this.plugin.rate}x`)}),C=k("\u5FAA\u73AF\u5F53\u524D\u53E5",()=>{let $=!(this.loopRange&&this.loopRange.on);if(this.loopRange=$?{...this.loopRange||{start:0,end:0},on:$}:null,this.loopRange&&!this.loopRange.end){new w.Notice("\u5148\u70B9\u4E00\u53E5\u8BDD\u518D\u5F00\u5FAA\u73AF"),this.loopRange=null;return}C.toggleClass("is-on",$)});if(this.loopRange?.on&&C.addClass("is-on"),n.length){let $=x.createEl("label",{cls:"elc-skip"}),E=$.createEl("input",{type:"checkbox"});E.checked=!!this.plugin.settings.skipIntro,$.createEl("span",{text:"\u8DF3\u8FC7\u65E0\u5173\u5185\u5BB9"}),$.title="\u8DF3\u8FC7\u539F\u6587\u4E4B\u5916\u7684\u5F00\u573A\u4ECB\u7ECD\u3001section \u8FC7\u6E21\u4E0E\u7ED3\u5C3E",E.onchange=async()=>{this.plugin.settings.skipIntro=E.checked,await this.plugin.saveSettings(),h()}}}seek(t,e,s){let i=this.plugin.audio;if(!i)return;i.currentTime=t;let n=Number.isFinite(s)?s:Number.isFinite(e)?e:null;this.audioStopAt=this.loopRange?.on?null:n,this.setFollow(!0),i.play(),this.loopRange&&(this.loopRange={start:t,end:n,on:this.loopRange.on})}},Y=class extends w.PluginSettingTab{constructor(t,e){super(t,e),this.plugin=e}display(){let{containerEl:t}=this;t.empty(),t.createEl("h2",{text:"\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3"}),t.createEl("p",{cls:"setting-item-description",text:"\u76EE\u5F55\u91CC\u9700\u8981 reading/ \u4E0E listening/ \u4E24\u4E2A\u5B50\u6587\u4EF6\u5939\uFF0C\u6BCF\u7BC7\u6750\u6599\u4E00\u4E2A Markdown\uFF1B\u7559\u7A7A\u8868\u793A\u4F7F\u7528 vault \u6839\u76EE\u5F55\u3002"}),new w.Setting(t).setName("\u6570\u636E\u76EE\u5F55").setDesc("\u76F8\u5BF9 vault \u7684\u8DEF\u5F84\uFF0C\u4F8B\u5982 English\uFF1B\u7559\u7A7A\u5219\u4E3A\u6839\u76EE\u5F55").addText(n=>n.setPlaceholder("English").setValue(this.plugin.settings.dataRoot).onChange(async r=>{this.plugin.settings.dataRoot=r.trim(),await this.plugin.saveSettings(),await this.plugin.loadLibrary(!0)})),new w.Setting(t).setName("\u9ED8\u8BA4\u663E\u793A\u8BD1\u6587").addToggle(n=>n.setValue(this.plugin.settings.showZh).onChange(async r=>{this.plugin.settings.showZh=r,await this.plugin.saveSettings()})),t.createEl("h3",{text:"\u672C\u5730\u8BCD\u5E93"});let e=t.createEl("p",{cls:"setting-item-description",text:"\u8BFB\u53D6\u4E2D\u2026"}),s=n=>S(e,n.count?`\u5DF2\u52A0\u8F7D ${n.count} \u8BCD \xB7 \u6784\u5EFA\u4E8E ${n.built} \xB7 ${(n.src||[]).join(" + ")}`:"\u6CA1\u627E\u5230 _elc/vocab-db.json\uFF1A\u5148\u8DD1 node scripts/build-vocab-db.mjs");if(this.plugin.vocabStats().then(s).catch(()=>S(e,"\u8BCD\u5E93\u8BFB\u53D6\u5931\u8D25")),new w.Setting(t).setName("\u91CD\u8F7D\u8BCD\u5E93").setDesc("\u6539\u8FC7 vocab-db.json \u540E\u70B9\u4E00\u4E0B\uFF0C\u4E0D\u7528\u91CD\u542F Obsidian").addButton(n=>n.setButtonText("\u91CD\u8F7D").onClick(async()=>{this.plugin.vocabDb=null,this.plugin.vocabMeta=null,s(await this.plugin.vocabStats()),new w.Notice("\u8BCD\u5E93\u5DF2\u91CD\u8F7D")})),t.createEl("h3",{text:"\u542C\u529B\u5BF9\u9F50\uFF08whisper\uFF09"}),t.createEl("p",{cls:"setting-item-description",text:"\u5728\u542C\u529B\u8BE6\u60C5\u9875\u70B9\u300C\u81EA\u52A8\u5BF9\u9F50\u300D\u65F6\u8C03\u7528\u672C\u673A whisper\uFF0C\u628A\u53E5\u7EA7\u65F6\u95F4\u6233\u5199\u56DE Markdown \u7684 align \u5757\u3002\u9700\u8981\u672C\u673A\u6709 uv \u6216 python3\uFF0C\u9996\u6B21\u4F1A\u4E0B\u8F7D\u4F9D\u8D56\u4E0E\u6A21\u578B\u3002"}),new w.Setting(t).setName("ASR \u547D\u4EE4").setDesc("\u53EF\u6267\u884C\u547D\u4EE4\uFF0C\u540E\u9762\u4F1A\u81EA\u52A8\u8FFD\u52A0 asr-align.py \u4E0E\u53C2\u6570\u3002\u9ED8\u8BA4\u7528 uv \u4E34\u65F6\u73AF\u5883\uFF0C\u4E0D\u6C61\u67D3\u5168\u5C40").addText(n=>n.setPlaceholder("/opt/homebrew/bin/uv run --with openai-whisper python").setValue(this.plugin.settings.asrCmd||"").onChange(async r=>{this.plugin.settings.asrCmd=r.trim(),await this.plugin.saveSettings()})),new w.Setting(t).setName("whisper \u6A21\u578B").setDesc("base.en \u7EA6 150MB\uFF0C\u7CBE\u5EA6\u4E00\u822C\u4F46\u5FEB\uFF1Bsmall.en \u7EA6 500MB\uFF0C\u4EBA\u540D\u4E0E\u8FDE\u8BFB\u66F4\u7A33").addDropdown(n=>n.addOption("tiny.en","tiny.en").addOption("base.en","base.en").addOption("small.en","small.en").addOption("medium.en","medium.en").setValue(this.plugin.settings.asrModel||"base.en").onChange(async r=>{this.plugin.settings.asrModel=r,await this.plugin.saveSettings()})),t.createEl("h3",{text:"\u8BCD\u6761\u6717\u8BFB\uFF08Edge TTS\uFF09"}),t.createEl("p",{cls:"setting-item-description",text:"\u9996\u9875\u8BCD\u6761\u64AD\u653E\u5668\u7528\u5FAE\u8F6F Edge \u795E\u7ECF\u8BED\u97F3\uFF0C\u8054\u7F51\u5408\u6210\u540E\u7F13\u5B58\u5230 _elc/tts\uFF0C\u91CD\u590D\u542C\u4E0D\u518D\u8BF7\u6C42\u3002\u9996\u6B21\u4F1A\u7531 uv \u5B89\u88C5 edge-tts\u3002"}),new w.Setting(t).setName("TTS \u547D\u4EE4").setDesc("\u53EF\u6267\u884C\u547D\u4EE4\uFF0C\u540E\u9762\u81EA\u52A8\u8FFD\u52A0 tts-edge.py \u4E0E\u53C2\u6570").addText(n=>n.setPlaceholder("/opt/homebrew/bin/uv run --with edge-tts python").setValue(this.plugin.settings.ttsCmd||"").onChange(async r=>{this.plugin.settings.ttsCmd=r.trim(),await this.plugin.saveSettings()})),new w.Setting(t).setName("\u4E2D\u6587\u97F3\u8272").addDropdown(n=>n.addOption("zh-CN-XiaoxiaoNeural","\u6653\u6653 \xB7 \u5973\u58F0").addOption("zh-CN-XiaoyiNeural","\u6653\u4F0A \xB7 \u5973\u58F0").addOption("zh-CN-YunxiNeural","\u4E91\u5E0C \xB7 \u7537\u58F0").addOption("zh-CN-YunyangNeural","\u4E91\u626C \xB7 \u7537\u58F0").setValue(this.plugin.settings.ttsVoiceZh||"zh-CN-XiaoxiaoNeural").onChange(async r=>{this.plugin.settings.ttsVoiceZh=r,await this.plugin.saveSettings()})),new w.Setting(t).setName("\u82F1\u6587\u97F3\u8272").setDesc("\u96C5\u601D\u4EE5\u82F1\u97F3\u4E3A\u4E3B\uFF0C\u9ED8\u8BA4 Sonia\uFF08\u82F1\u97F3\u5973\u58F0\uFF09").addDropdown(n=>n.addOption("en-GB-SoniaNeural","Sonia \xB7 \u82F1\u97F3\u5973\u58F0").addOption("en-GB-RyanNeural","Ryan \xB7 \u82F1\u97F3\u7537\u58F0").addOption("en-US-AriaNeural","Aria \xB7 \u7F8E\u97F3\u5973\u58F0").addOption("en-US-GuyNeural","Guy \xB7 \u7F8E\u97F3\u7537\u58F0").setValue(this.plugin.settings.ttsVoiceEn||"en-GB-SoniaNeural").onChange(async r=>{this.plugin.settings.ttsVoiceEn=r,await this.plugin.saveSettings()})),new w.Setting(t).setName("\u8BED\u901F").setDesc("Edge TTS \u901F\u7387\uFF0C\u5982 +0%\u3001-10%\u3001+15%").addText(n=>n.setPlaceholder("+0%").setValue(this.plugin.settings.ttsRate||"+0%").onChange(async r=>{this.plugin.settings.ttsRate=r.trim()||"+0%",await this.plugin.saveSettings()})),t.createEl("h3",{text:"AI \u751F\u6210\uFF08\u5BFC\u5165\u65F6\u7528\uFF09"}),t.createEl("p",{cls:"setting-item-description",text:"\u9009\u670D\u52A1\u5546\u5E76\u586B Key\uFF1B\u5BFC\u5165\u65F6\u52FE\u9009\u300CAI \u751F\u6210\u8BD1\u6587\u300D\u624D\u4F1A\u8C03\u7528\uFF0CKey \u53EA\u5B58\u5728\u672C vault \u7684\u63D2\u4EF6\u6570\u636E\u91CC\u3002"}),new w.Setting(t).setName("\u670D\u52A1\u5546").setDesc("OpenRouter \u53EF\u76F4\u63A5\u62C9\u53D6\u5F53\u524D\u514D\u8D39\u6A21\u578B\uFF1B\u81EA\u5B9A\u4E49\u586B\u4EFB\u610F OpenAI \u517C\u5BB9\u5730\u5740").addDropdown(n=>n.addOption("zhipu","\u667A\u8C31 BigModel").addOption("openrouter","OpenRouter").addOption("custom","\u81EA\u5B9A\u4E49\uFF08OpenAI \u517C\u5BB9\uFF09").setValue(this.plugin.detectProvider()).onChange(async r=>{this.plugin.settings.aiProvider=r;let a=this.plugin.providerBase(r);a&&(this.plugin.settings.aiBase=a),await this.plugin.saveSettings(),this.display()})),new w.Setting(t).setName("\u63A5\u53E3\u5730\u5740").setDesc("\u4F8B\u5982 https://api.openai.com/v1 \u6216\u81EA\u5EFA\u7F51\u5173\u5730\u5740").addText(n=>n.setPlaceholder("https://api.openai.com/v1").setValue(this.plugin.settings.aiBase||"").onChange(async r=>{this.plugin.settings.aiBase=r.trim(),await this.plugin.saveSettings()})),new w.Setting(t).setName("API Key").addText(n=>{n.inputEl.type="password",n.setPlaceholder("sk-\u2026").setValue(this.plugin.settings.aiKey||"").onChange(async r=>{this.plugin.settings.aiKey=r.trim(),await this.plugin.saveSettings()})}),this.plugin.detectProvider()==="openrouter"){let n=Array.isArray(this.plugin.settings.orModels)?this.plugin.settings.orModels:[],r=t.createEl("p",{cls:"setting-item-description"});(()=>{let o=this.plugin.settings.orFetched;S(r,n.length?`\u5DF2\u7F13\u5B58 ${n.length} \u4E2A\u514D\u8D39\u6A21\u578B${o?" \xB7 "+new Date(o).toLocaleString():""}`:"\u8FD8\u6CA1\u62C9\u53D6\uFF1A\u586B\u597D Key \u540E\u70B9\u300C\u62C9\u53D6 / \u5237\u65B0\u300D")})(),new w.Setting(t).setName("\u514D\u8D39\u6A21\u578B").setDesc("\u8C03\u7528 /models \u63A5\u53E3\uFF0C\u53EA\u4FDD\u7559 pricing \u4E3A 0 \u7684\u6A21\u578B").addButton(o=>o.setButtonText("\u62C9\u53D6 / \u5237\u65B0").onClick(async()=>{O(o.buttonEl,!0),S(o.buttonEl,"\u62C9\u53D6\u4E2D\u2026");try{let c=await this.plugin.fetchOpenRouterFree();new w.Notice(`\u62C9\u5230 ${c.length} \u4E2A\u514D\u8D39\u6A21\u578B`),this.display()}catch(c){new w.Notice(`\u62C9\u53D6\u5931\u8D25\uFF1A${c.message||c}`),S(r,`\u62C9\u53D6\u5931\u8D25\uFF1A${c.message||c}`)}finally{O(o.buttonEl,!1),S(o.buttonEl,"\u62C9\u53D6 / \u5237\u65B0")}})),!n.length&&(this.plugin.settings.aiKey||"").trim()&&!this._orFetching&&!this.plugin.settings.orFetched&&(this._orFetching=!0,S(r,"\u81EA\u52A8\u62C9\u53D6\u4E2D\u2026"),this.plugin.fetchOpenRouterFree().then(()=>{this._orFetching=!1,this.display()}).catch(o=>{this._orFetching=!1,S(r,`\u81EA\u52A8\u62C9\u53D6\u5931\u8D25\uFF1A${o.message||o}\uFF08\u53EF\u70B9\u6309\u94AE\u91CD\u8BD5\uFF09`)})),n.length&&new w.Setting(t).setName("\u9009\u62E9\u514D\u8D39\u6A21\u578B").setDesc("\u5199\u5165\u300C\u6A21\u578B\u540D\u300D\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u5728\u4E0B\u4E00\u6761\u91CC\u624B\u6539").addDropdown(o=>{o.addOption("","\uFF08\u672A\u9009\u62E9\uFF09");for(let c of n)o.addOption(c.id,`${c.name} \xB7 ${c.id}`);o.setValue(this.plugin.settings.aiModel||"").onChange(async c=>{this.plugin.settings.aiModel=c,await this.plugin.saveSettings()})})}new w.Setting(t).setName("\u6A21\u578B\u540D").setDesc("\u4F8B\u5982 gpt-4o-mini / openrouter/free-model-id").addText(n=>n.setPlaceholder("gpt-4o-mini").setValue(this.plugin.settings.aiModel||"").onChange(async r=>{this.plugin.settings.aiModel=r.trim(),await this.plugin.saveSettings()})),new w.Setting(t).setName("\u6D4B\u8BD5\u8FDE\u63A5").setDesc("\u53D1\u4E00\u6B21\u6700\u5C0F\u8BF7\u6C42\uFF0C\u9A8C\u8BC1\u5730\u5740 / Key / \u6A21\u578B\u662F\u5426\u53EF\u7528").addButton(n=>{n.setButtonText("\u6D4B\u8BD5"),n.onClick(async()=>{n.setDisabled(!0),n.setButtonText("\u6D4B\u8BD5\u4E2D\u2026");let r=Date.now();try{let a=await this.plugin.aiChat([{role:"user",content:"\u53EA\u56DE\u590D\u4E24\u4E2A\u5B57\u7B26\uFF1Aok"}],0),o=String(a||"").trim().slice(0,60)||"(\u7A7A\u56DE\u590D)";new w.Notice(`\u8FDE\u63A5\u6B63\u5E38 \xB7 ${Date.now()-r}ms \xB7 ${o}`)}catch(a){new w.Notice(`\u8FDE\u63A5\u5931\u8D25\uFF1A${a.message||a}`)}finally{n.setDisabled(!1),n.setButtonText("\u6D4B\u8BD5")}})}),t.createEl("h3",{text:"\u6717\u8BFB\u7A3F\u751F\u6210\uFF08\u53EF\u5355\u72EC\u914D\u7F6E\uFF09"}),t.createEl("p",{cls:"setting-item-description",text:"\u53EA\u5F71\u54CD\u300C\u751F\u6210 / \u91CD\u65B0\u751F\u6210\u6717\u8BFB\u7A3F\u300D\u3002\u7559\u7A7A\u5219\u6CBF\u7528\u4E0A\u9762\u7684 AI \u914D\u7F6E\uFF1B\u5EFA\u8BAE\u7528\u80FD\u7A33\u5B9A\u8F93\u51FA JSON \u7684\u6A21\u578B\uFF08GLM-4-Flash \u5373\u53EF\uFF09\u3002"});let i=(n,r,a,o)=>new w.Setting(t).setName(n).setDesc(r).addText(c=>c.setPlaceholder(o).setValue(this.plugin.settings[a]||"").onChange(async u=>{this.plugin.settings[a]=u.trim(),await this.plugin.saveSettings()}));i("\u6717\u8BFB\u7A3F\u5730\u5740","OpenAI \u517C\u5BB9\u5730\u5740\uFF0C\u9ED8\u8BA4\u667A\u8C31","scriptAiBase","https://open.bigmodel.cn/api/paas/v4"),i("\u6717\u8BFB\u7A3F Key","\u7559\u7A7A\u5219\u7528\u4E0A\u9762\u7684 Key","scriptAiKey",""),i("\u6717\u8BFB\u7A3F\u6A21\u578B","\u7559\u7A7A\u5219\u7528\u4E0A\u9762\u7684\u6A21\u578B","scriptAiModel","glm-4-flash"),new w.Setting(t).setName("\u97F3\u6807\u8865\u5168").setDesc("\u8BCD\u6761\u8868\u91CC\u97F3\u6807\u4E3A\u7A7A\u65F6\uFF0C\u4ECE dictionaryapi.dev \u514D\u8D39\u67E5\u8BE2\uFF08\u4EC5\u5355\u8BCD\uFF09").addButton(n=>n.setButtonText("\u8865\u5168\u5F53\u524D\u8BCD\u6761").onClick(async()=>{let r=await this.plugin.loadLibrary(),a=[...r.reading,...r.listening],o=0;for(let c of a){let u=this.app.vault.getAbstractFileByPath(c.path);if(!u)continue;let l=await this.app.vault.read(u),v=c.vocab.filter(b=>!b.phonetic&&/^[a-zA-Z'-]+$/.test(b.word)&&!b.word.includes(" ")),m=[];for(let b of v)try{let h=await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(b.word)}`);if(!h.ok)continue;let d=await h.json(),p=(d[0]?.phonetic||d[0]?.phonetics?.find(f=>f.text)?.text||"").trim();p&&m.push([b,p])}catch{}if(!m.length)continue;let y=l;for(let[b,h]of m){let d=`| ${b.word} |  |`;y.includes(d)&&(y=y.replace(d,`| ${b.word} | ${h} |`),o++)}await this.app.vault.modify(u,y)}new w.Notice(o?`\u5DF2\u8865\u5168 ${o} \u4E2A\u97F3\u6807`:"\u6CA1\u6709\u53EF\u8865\u5168\u7684\u8BCD\u6761")}))}};
+${block}
+`;
+    await this.app.vault.modify(file, md);
+    material.alignment = alignment;
+    this.library.loadedAt = 0;
+  }
+};
+var ElcView = class extends import_obsidian.ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    this.mode = "home";
+    this.kind = "reading";
+    this.current = null;
+    this.loopRange = null;
+    this.vocabQueue = null;
+    this._audioHandlers = [];
+    this.session = null;
+  }
+  getViewType() {
+    return VIEW_TYPE;
+  }
+  getDisplayText() {
+    return "\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3";
+  }
+  getIcon() {
+    return "book-open";
+  }
+  async onOpen() {
+    this.root = this.containerEl.children[1];
+    this.root.addClass("elc-root");
+    this.root.style.userSelect = "text";
+    this.root.style.webkitUserSelect = "text";
+    this.mountSelectionTip();
+    await this.render();
+  }
+  async onClose() {
+    this.detachAudio();
+    if (this.plugin.audio) this.plugin.audio.pause();
+    this.stopVocab();
+    if (this.selTip) this.selTip.remove();
+    this.selTip = null;
+  }
+  detachAudio() {
+    const a = this.plugin.audio;
+    if (a) for (const [ev, fn] of this._audioHandlers) a.removeEventListener(ev, fn);
+    this._audioHandlers = [];
+  }
+  mountSelectionTip() {
+    const tip = document.createElement("button");
+    tip.className = "elc-sel-tip";
+    tip.textContent = "+ \u8BCD\u6761";
+    tip.style.display = "none";
+    tip.addEventListener("mousedown", (e) => e.preventDefault());
+    tip.onclick = () => this.addVocabFromSelection();
+    document.body.appendChild(tip);
+    this.selTip = tip;
+    this.registerDomEvent(document, "mouseup", () => setTimeout(() => this.updateSelectionTip(), 30));
+    this.registerDomEvent(this.root, "mouseup", () => setTimeout(() => this.updateSelectionTip(), 30));
+    this.registerDomEvent(document, "selectionchange", () => setTimeout(() => this.updateSelectionTip(), 70));
+    this.registerDomEvent(this.root, "scroll", () => this.hideSelectionTip(), true);
+  }
+  logSelection(info) {
+    try {
+      const text = String(info.text || "");
+      if (!text || text === this._lastSelLog) return;
+      this._lastSelLog = text;
+      const fs = require("fs");
+      const base = this.app.vault.adapter.getBasePath ? this.app.vault.adapter.getBasePath() : "";
+      if (!base) return;
+      const line = `${(/* @__PURE__ */ new Date()).toISOString()} root=${this.root ? this.root.className : "-"} para=${info.para} inRoot=${info.inRoot} len=${text.length} text=${text.slice(0, 40)}
+`;
+      fs.appendFileSync(`${base}/_elc/selection.log`, line);
+    } catch (e) {
+    }
+  }
+  hideSelectionTip() {
+    if (this.selTip) this.selTip.style.display = "none";
+    this.selPayload = null;
+  }
+  updateSelectionTip() {
+    const tip = this.selTip;
+    if (!tip) return;
+    if (this.suppressTip) return;
+    if (!this.current) return this.hideSelectionTip();
+    const sel = document.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return this.hideSelectionTip();
+    const range = sel.getRangeAt(0);
+    const nearest = (n) => {
+      const node = n && n.nodeType === 3 ? n.parentElement : n;
+      return node && node.closest ? node.closest(PARA_SELECTOR) : null;
+    };
+    const para = nearest(range.startContainer) || nearest(range.endContainer);
+    let text = sel.toString().replace(/\s+/g, " ").trim();
+    text = text.replace(/^[\s\"'“”‘’(]+|[\s\"'“”‘’;,.!?)]+$/g, "").trim();
+    this.logSelection({ text, para: !!para, inRoot: !!(para && this.root.contains(para)) });
+    if (!para || !this.root.contains(para)) return this.hideSelectionTip();
+    if (!text || text.length > 60) return this.hideSelectionTip();
+    let rect = range.getBoundingClientRect();
+    if (!rect.width && !rect.height) {
+      const r0 = range.getClientRects()[0];
+      if (r0) rect = r0;
+    }
+    if (!rect.width && !rect.height) return this.hideSelectionTip();
+    this.selPayload = { text, context: (para.textContent || "").trim(), para };
+    tip.textContent = "+ \u8BCD\u6761";
+    tip.style.display = "block";
+    tip.style.left = `${Math.min(window.innerWidth - 120, Math.max(8, rect.left + rect.width / 2 - 40))}px`;
+    tip.style.top = `${Math.max(8, rect.top - 40)}px`;
+  }
+  addVocabFromSelection() {
+    const payload = this.selPayload;
+    if (!payload || !this.current) return;
+    this.hideSelectionTip();
+    this.openAddVocab(payload.text, payload.context);
+  }
+  sayText(text, lang = "zh-CN") {
+    return new Promise((resolve) => {
+      if (!text || typeof speechSynthesis === "undefined") return resolve();
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang;
+        u.rate = 0.95;
+        u.onend = () => resolve();
+        u.onerror = () => resolve();
+        speechSynthesis.speak(u);
+        setTimeout(resolve, Math.max(4e3, text.length * 260));
+      } catch (e) {
+        resolve();
+      }
+    });
+  }
+  async speakAsync(text, voice) {
+    const clean = speakable(text);
+    if (!clean) return;
+    const isEn = String(voice || "").startsWith("en");
+    const q = this.vocabQueue;
+    try {
+      const url = await this.plugin.ttsUrl(clean, voice);
+      if (this.vocabQueue !== q || q?.paused) return;
+      const a = new Audio(url);
+      this.ttsAudio = a;
+      await new Promise((res) => {
+        a.onended = res;
+        a.onerror = res;
+        a.play().catch(res);
+      });
+      this.ttsAudio = null;
+      return;
+    } catch (e) {
+      this.ttsAudio = null;
+    }
+    await this.sayText(clean, isEn ? "en-US" : "zh-CN");
+  }
+  playVocabList(list, ui, start = 0) {
+    this.stopVocab();
+    if (!list.length) return;
+    const q = { list, i: Math.max(0, start), paused: false, audio: null, ui, run: 0, step: null };
+    this.vocabQueue = q;
+    txt(ui.btn, "\u6682\u505C");
+    ui.btn.addClass("is-on");
+    const step = async () => {
+      const run = ++q.run;
+      const alive = () => this.vocabQueue === q && q.run === run && !q.paused;
+      if (!alive()) return;
+      if (q.i >= q.list.length) {
+        this.stopVocab();
+        txt(ui.now, `\u5171 ${q.list.length} \u4E2A\u8BCD\u6761`);
+        return;
+      }
+      const item = q.list[q.i];
+      txt(ui.now, `${q.i + 1} / ${q.list.length} \xB7 ${item.word}`);
+      const sayOrigin = this.plugin.settings.vocabSayOrigin !== false;
+      if (sayOrigin) {
+        const a = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(item.word)}&type=1`);
+        q.audio = a;
+        await new Promise((res) => {
+          a.onended = () => res();
+          a.onerror = () => res();
+          a.play().catch(() => res());
+        });
+        if (!alive()) return;
+      }
+      const script = this.plugin.vocabScripts?.[String(item.word || "").toLowerCase()];
+      const vZh = this.plugin.settings.ttsVoiceZh || "zh-CN-XiaoxiaoNeural";
+      const vEn = this.plugin.settings.ttsVoiceEn || "en-GB-SoniaNeural";
+      if (script && (script.zh || script.en)) {
+        if (script.zh) await this.speakAsync(script.zh, vZh);
+        if (!alive()) return;
+        if (sayOrigin && script.en) await this.speakAsync(script.en, vEn);
+        if (!alive()) return;
+        if (sayOrigin && script.zh2) await this.speakAsync(script.zh2, vZh);
+        if (!alive()) return;
+      } else {
+        if (this.plugin.settings.vocabSayMeaning) {
+          const say = [item.pos, item.meaning].filter(Boolean).join("\uFF0C");
+          if (say) await this.speakAsync(say, vZh);
+          if (!alive()) return;
+        }
+        if (this.plugin.settings.vocabSayKey) {
+          const say = item.note || "";
+          if (say) await this.speakAsync(say, vZh);
+          if (!alive()) return;
+        }
+      }
+      q.i++;
+      setTimeout(() => {
+        if (alive()) step();
+      }, 300);
+    };
+    q.step = step;
+    step();
+  }
+  stopVocab() {
+    const q = this.vocabQueue;
+    if (q?.audio) {
+      q.audio.onended = null;
+      q.audio.onerror = null;
+      q.audio.pause();
+    }
+    if (this.ttsAudio) {
+      this.ttsAudio.pause();
+      this.ttsAudio = null;
+    }
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    if (q?.ui?.btn) {
+      txt(q.ui.btn, "\u64AD\u653E\u8BCD\u6761");
+      q.ui.btn.removeClass("is-on");
+    }
+    this.vocabQueue = null;
+  }
+  async refreshCurrent() {
+    const it = this.current;
+    if (!it) return;
+    const lib = await this.plugin.loadLibrary(true);
+    const hit = [...lib.reading, ...lib.listening].find((a) => a.path === it.path);
+    if (hit) this.current = hit;
+    this.render();
+  }
+  openAddVocab(word = "", context = "") {
+    const it = this.current;
+    if (!it) return;
+    this.suppressTip = true;
+    setTimeout(() => this.suppressTip = false, 500);
+    new AddVocabModal(this.app, this.plugin, it, word, context, () => this.refreshCurrent()).open();
+  }
+  async render() {
+    const root = this.root;
+    if (!root) return;
+    this.detachAudio();
+    this.stopVocab();
+    this.audioStopAt = null;
+    this.curRow = null;
+    this.follow = true;
+    root.empty();
+    const head = root.createEl("div", { cls: "elc-head" });
+    const title = head.createEl("div", { cls: "elc-title", text: "\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3" });
+    title.onclick = () => this.go("home");
+    const refresh = head.createEl("button", { cls: "elc-icon-btn", text: "\u21BB" });
+    refresh.title = "\u91CD\u65B0\u8BFB\u53D6 Markdown";
+    refresh.onclick = async () => {
+      await this.plugin.loadLibrary(true);
+      this.render();
+    };
+    const body = root.createEl("div", { cls: "elc-body" });
+    if (this.mode === "article" || this.mode === "listen") {
+      await this.renderDetail(body);
+      return;
+    }
+    if (this.mode === "session") {
+      await this.renderSession(body);
+      return;
+    }
+    const tabs = body.createEl("div", { cls: "elc-tabs" });
+    for (const [id, label] of [
+      ["home", "\u9996\u9875"],
+      ["reading", "\u9605\u8BFB"],
+      ["listening", "\u542C\u529B"],
+      ["review", "\u590D\u4E60"]
+    ]) {
+      const t = tabs.createEl("button", { cls: "elc-tab", text: label });
+      if (this.mode === id) t.addClass("is-on");
+      t.onclick = () => this.go(id);
+    }
+    if (this.mode === "home") await this.renderHome(body);
+    else if (this.mode === "review") await this.renderReview(body);
+    else await this.renderList(body, this.mode);
+  }
+  go(mode) {
+    this.mode = mode;
+    this.current = null;
+    if (mode !== "session") this.session = null;
+    if (this.plugin.audio) this.plugin.audio.pause();
+    this.stopVocab();
+    this.render();
+  }
+  openItem(kind, item) {
+    this.kind = kind;
+    this.current = item;
+    this.mode = kind === "listening" ? "listen" : "article";
+    this.render();
+  }
+  async renderHome(body) {
+    const lib = await this.plugin.loadLibrary();
+    await this.plugin.loadVocabScripts();
+    const actions = body.createEl("div", { cls: "elc-home-actions" });
+    const impBtn = actions.createEl("button", { cls: "elc-tab elc-import-btn", text: "+ \u5BFC\u5165\u6750\u6599" });
+    impBtn.onclick = () => new ImportModal(this.app, this.plugin, "reading", async (path) => {
+      const next = await this.plugin.loadLibrary(true);
+      const hit = [...next.reading, ...next.listening].find((a) => a.path === path);
+      if (hit) this.openItem(hit.type === "listening" ? "listening" : "reading", hit);
+    }).open();
+    actions.createEl("span", { cls: "elc-home-hint", text: "\u5BFC\u5165\u4F1A\u5728\u8FD9\u4E2A\u76EE\u5F55\u91CC\u751F\u6210\u4E00\u4E2A Markdown" });
+    const queue = await this.plugin.reviewQueue();
+    const learnedCount = queue.due.length + queue.later.length + queue.archived.length;
+    const stats = body.createEl("div", { cls: "elc-stats" });
+    for (const [n, label] of [
+      [lib.reading.length, "\u9605\u8BFB"],
+      [lib.listening.length, "\u542C\u529B"],
+      [learnedCount, "\u5DF2\u5B66\u4E60"],
+      [queue.due.length, "\u4ECA\u65E5\u5F85\u590D\u4E60"]
+    ]) {
+      const c = stats.createEl("div", { cls: "elc-stat" });
+      c.createEl("b", { text: String(n) });
+      c.createEl("span", { text: label });
+    }
+    const reviewCard = body.createEl("div", { cls: "elc-review-card" });
+    const rcMain = reviewCard.createEl("div", { cls: "elc-review-main" });
+    rcMain.createEl("b", {
+      text: queue.due.length ? `\u4ECA\u65E5\u590D\u4E60 \xB7 ${queue.due.length} \u7BC7\u5230\u671F` : "\u4ECA\u65E5\u6CA1\u6709\u5230\u671F\u6750\u6599"
+    });
+    rcMain.createEl("span", {
+      cls: "elc-review-sub",
+      text: queue.due.length ? "\u6309 1/3/7/15/30/60 \u5929\u95F4\u9694\u5FAA\u73AF\uFF0C\u7B54\u5BF9\u5347\u7EA7\u3001\u7B54\u9519\u964D\u7EA7" : queue.later.length ? `\u8FD8\u6709 ${queue.later.length} \u7BC7\u5728\u590D\u4E60\u961F\u5217\u91CC` : "\u8BFB\u5B8C\u4E00\u7BC7\uFF0C\u5728\u6587\u7AE0\u5E95\u90E8\u70B9\u300C\u6807\u8BB0\u4E3A\u5DF2\u5B66\u4E60\u300D\u5C31\u4F1A\u8FDB\u5165\u590D\u4E60\u961F\u5217"
+    });
+    if (queue.due.length) {
+      const go = reviewCard.createEl("button", { cls: "elc-btn is-on", text: "\u5F00\u59CB\u590D\u4E60" });
+      go.onclick = () => this.startSession(queue.due[0].item);
+    } else if (queue.fresh.length) {
+      const go = reviewCard.createEl("button", { cls: "elc-btn", text: "\u53BB\u770B\u672A\u5B66\u4E60" });
+      go.onclick = () => this.renderList(body, "reading");
+    }
+    const sources = [...lib.reading, ...lib.listening].filter((it) => (it.vocab || []).length).map((it) => ({
+      path: it.path,
+      label: `${it.seq ? `${it.seq} \xB7 ` : ""}${it.title}\uFF08${it.vocab.length}\uFF09`,
+      items: it.vocab
+    }));
+    const allVocab = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const s of sources) {
+      for (const v of s.items) {
+        const k = String(v.word || "").toLowerCase();
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        allVocab.push(v);
+      }
+    }
+    if (allVocab.length) {
+      const card = body.createEl("div", { cls: "elc-vplayer" });
+      const row = card.createEl("div", { cls: "elc-vplayer-row" });
+      const btn = row.createEl("button", { cls: "elc-tab elc-import-btn", text: "\u64AD\u653E\u8BCD\u6761" });
+      const sel = row.createEl("select", { cls: "elc-select" });
+      const opt = (val, label) => {
+        const n = document.createElement("option");
+        n.value = val;
+        n.textContent = label;
+        sel.appendChild(n);
+      };
+      opt("__all", `\u5168\u90E8\uFF08${allVocab.length}\uFF09`);
+      for (const s of sources) opt(s.path, s.label);
+      const now = card.createEl("div", { cls: "elc-vplayer-now", text: `\u5171 ${allVocab.length} \u4E2A\u8BCD\u6761` });
+      const opts = card.createEl("div", { cls: "elc-vplayer-opts" });
+      const check = (label, key) => {
+        const wrap = opts.createEl("label", { cls: "elc-skip" });
+        const box = wrap.createEl("input", { type: "checkbox" });
+        box.checked = !!this.plugin.settings[key];
+        wrap.createEl("span", { text: label });
+        box.onchange = async () => {
+          this.plugin.settings[key] = box.checked;
+          await this.plugin.saveSettings();
+        };
+      };
+      check("\u5FF5\u539F\u6587", "vocabSayOrigin");
+      check("\u8BFB\u91CA\u4E49", "vocabSayMeaning");
+      check("\u8BFB\u96C5\u601D\u91CD\u70B9", "vocabSayKey");
+      const editScript = opts.createEl("button", { cls: "elc-btn", text: "\u7F16\u8F91\u6717\u8BFB\u7A3F" });
+      editScript.onclick = () => {
+        this.stopVocab();
+        new ScriptModal(this.app, this.plugin, list()).open();
+      };
+      const hasScripts = Object.keys(this.plugin.vocabScripts || {}).length > 0;
+      const genBtn = opts.createEl("button", { cls: "elc-btn", text: hasScripts ? "\u91CD\u65B0\u751F\u6210\u6717\u8BFB\u7A3F" : "\u751F\u6210\u6717\u8BFB\u7A3F" });
+      genBtn.onclick = async () => {
+        if (!this.plugin.settings.aiKey) {
+          new import_obsidian.Notice("\u5148\u5728\u8BBE\u7F6E\u91CC\u586B AI Key");
+          return;
+        }
+        genBtn.disabled = true;
+        const sentences = [...lib.reading, ...lib.listening].flatMap((a) => a.sentenceTranslations || []);
+        try {
+          await this.plugin.generateVocabScripts(allVocab, (m) => txt(genBtn, m), { force: true });
+          new import_obsidian.Notice("\u6717\u8BFB\u7A3F\u5DF2\u91CD\u65B0\u751F\u6210");
+        } catch (e) {
+          const why = String(e?.message || e).slice(0, 80);
+          try {
+            const n = await this.plugin.buildLocalScripts(allVocab, sentences);
+            new import_obsidian.Notice(`AI \u4E0D\u53EF\u7528\uFF08${why}\uFF09\uFF0C\u5DF2\u7528\u672C\u5730\u6A21\u677F\u8865 ${n} \u6761\uFF0C\u53EF\u76F4\u63A5\u7F16\u8F91\u6216\u660E\u5929\u518D\u8BD5`);
+          } catch (e2) {
+            new import_obsidian.Notice(`\u751F\u6210\u5931\u8D25\uFF1A${why}`);
+          }
+        } finally {
+          genBtn.disabled = false;
+          txt(genBtn, hasScripts ? "\u91CD\u65B0\u751F\u6210\u6717\u8BFB\u7A3F" : "\u751F\u6210\u6717\u8BFB\u7A3F");
+        }
+      };
+      const list = () => sel.value === "__all" ? allVocab : sources.find((s) => s.path === sel.value)?.items || [];
+      btn.onclick = () => {
+        const q = this.vocabQueue;
+        if (q && !q.paused) {
+          q.paused = true;
+          q.run++;
+          q.audio?.pause();
+          if (this.ttsAudio) {
+            this.ttsAudio.pause();
+            this.ttsAudio = null;
+          }
+          if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+          txt(btn, "\u7EE7\u7EED");
+          btn.removeClass("is-on");
+          return;
+        }
+        if (q && q.paused) {
+          q.paused = false;
+          txt(btn, "\u6682\u505C");
+          btn.addClass("is-on");
+          q.step?.();
+          return;
+        }
+        this.playVocabList(list(), { btn, now });
+      };
+      sel.onchange = () => {
+        this.stopVocab();
+        txt(now, `\u5171 ${list().length} \u4E2A\u8BCD\u6761`);
+      };
+    }
+    const recent = [...lib.reading, ...lib.listening].sort((a, b) => Number(b.mtime || 0) - Number(a.mtime || 0)).slice(0, 3);
+    body.createEl("div", { cls: "elc-sec-title", text: "\u6700\u8FD1\u65B0\u589E" });
+    if (!recent.length) {
+      body.createEl("div", { cls: "elc-empty", text: "\u8FD8\u6CA1\u6709\u6750\u6599\uFF0C\u70B9\u4E0A\u65B9\u300C\u5BFC\u5165\u6750\u6599\u300D\u5F00\u59CB" });
+    }
+    for (const it of recent) {
+      const kind = it.type === "listening" || String(it.path).startsWith(`${this.plugin.base("\u542C\u529B")}/`) ? "listening" : "reading";
+      const card = body.createEl("div", { cls: "elc-card" });
+      titleNode(card, it, "elc-card-title");
+      card.createEl("div", {
+        cls: "elc-card-meta",
+        text: `${kind === "listening" ? "\u542C\u529B" : "\u9605\u8BFB"} \xB7 ${it.paragraphs.length} \u6BB5 \xB7 ${it.vocab.length} \u8BCD\u6761`
+      });
+      card.onclick = () => this.openItem(kind, it);
+    }
+    body.createEl("div", { cls: "elc-foot", text: "\u6750\u6599\u6765\u81EA vault \u91CC\u7684 Markdown\uFF1B\u8BCD\u6761\u8868\u624B\u6539\u5373\u751F\u6548\u3002" });
+  }
+  async renderList(body, kind) {
+    const lib = await this.plugin.loadLibrary();
+    const order = this.plugin.settings.sortOrder === "asc" ? "asc" : "desc";
+    const items = sortItems(kind === "reading" ? lib.reading : lib.listening, order);
+    const progress = await this.plugin.loadProgress();
+    const bar = body.createEl("div", { cls: "elc-list-bar" });
+    bar.createEl("span", { cls: "elc-list-count", text: `${items.length} \u7BC7` });
+    const sbtn = bar.createEl("button", {
+      cls: "elc-sort-btn" + (order === "desc" ? " is-on" : ""),
+      text: order === "desc" ? "\u5E8F\u53F7 \u2193 \u5012\u5E8F" : "\u5E8F\u53F7 \u2191 \u6B63\u5E8F"
+    });
+    sbtn.onclick = async () => {
+      this.plugin.settings.sortOrder = order === "desc" ? "asc" : "desc";
+      await this.plugin.saveSettings();
+      this.render();
+    };
+    for (const it of items) {
+      const card = body.createEl("div", { cls: "elc-card" });
+      const rec = progress.items[this.plugin.progressKey(it)];
+      const state = this.plugin.reviewState(rec);
+      const head = card.createEl("div", { cls: "elc-card-head" });
+      titleNode(head, it, "elc-card-title");
+      head.createEl("span", { cls: `elc-dot is-${state}`, title: stateLabel(state, rec) });
+      const meta = kind === "reading" ? `${it.paragraphs.length} \u6BB5 \xB7 ${it.vocab.length} \u8BCD\u6761 \xB7 ${it.translations.length} \u6BB5\u8BD1\u6587` : `${it.paragraphs.length} \u6BB5 \xB7 ${it.vocab.length} \u8BCD\u6761 \xB7 ${it.audioFile ? "\u6709\u97F3\u9891" : "\u65E0\u97F3\u9891"} \xB7 ${Object.values(it.alignment).flat().filter((l) => l.start !== null).length} \u53E5\u65F6\u95F4\u6233`;
+      card.createEl("div", { cls: "elc-card-meta", text: meta });
+      if (state !== "new") {
+        card.createEl("div", { cls: "elc-card-state", text: stateLabel(state, rec) });
+      }
+      card.onclick = () => this.openItem(kind, it);
+    }
+    if (!items.length) body.createEl("div", { cls: "elc-empty", text: "\u8FD8\u6CA1\u6709\u6750\u6599" });
+  }
+  async renderDetail(body) {
+    const it = this.current;
+    if (!it) return this.go("home");
+    const bar = body.createEl("div", { cls: "elc-detail-bar" });
+    const back = bar.createEl("button", { cls: "elc-icon-btn", text: "\u2039" });
+    back.onclick = () => this.go(this.kind === "listening" ? "listening" : "reading");
+    const path = bar.createEl("div", { cls: "elc-path", text: it.path });
+    path.onclick = () => this.app.workspace.openLinkText(it.path, "", false);
+    titleNode(body, it, "elc-detail-title");
+    body.createEl("div", { cls: "elc-detail-src", text: `${it.source === "not-provided" ? "Section" : it.source} \xB7 ${it.paragraphs.length} \u6BB5` });
+    if (this.kind === "listening") await this.renderPlayer(body, it);
+    const tools = body.createEl("div", { cls: "elc-tools" });
+    const zhBtn = tools.createEl("button", { cls: "elc-btn", text: this.plugin.settings.showZh ? "\u9690\u85CF\u8BD1\u6587" : "\u663E\u793A\u8BD1\u6587" });
+    zhBtn.onclick = async () => {
+      this.plugin.settings.showZh = !this.plugin.settings.showZh;
+      await this.plugin.saveSettings();
+      this.render();
+    };
+    const genBtn = tools.createEl("button", { cls: "elc-btn", text: it.translations.length ? "\u66F4\u65B0\u8BD1\u6587" : "\u751F\u6210\u8BD1\u6587" });
+    genBtn.onclick = async () => {
+      if (!this.plugin.settings.aiKey) {
+        new import_obsidian.Notice("\u5148\u5728\u8BBE\u7F6E\u91CC\u586B AI Key");
+        return;
+      }
+      const label = genBtn.textContent;
+      genBtn.disabled = true;
+      it.translations = [];
+      try {
+        await this.plugin.aiRunPipeline(it, { onProgress: (m) => txt(genBtn, m) });
+        const md = toMarkdown(it, { type: this.kind === "listening" ? "listening" : "reading", audioFile: it.audioFile || "" });
+        await this.app.vault.adapter.write(it.path, md);
+        await this.refreshCurrent();
+        new import_obsidian.Notice("\u8BD1\u6587\u5DF2\u5199\u5165 Markdown");
+      } catch (e) {
+        new import_obsidian.Notice(`\u751F\u6210\u8BD1\u6587\u5931\u8D25\uFF1A${e.message || e}`);
+        txt(genBtn, label);
+      } finally {
+        genBtn.disabled = false;
+      }
+    };
+    const pickBtn = tools.createEl("button", { cls: "elc-btn", text: "AI \u6311\u8BCD" });
+    pickBtn.title = "\u5206\u6BB5\u8C03\u7528\u6A21\u578B\u6311\u91CD\u70B9\u8BCD\uFF0C\u5199\u56DE\u672C\u9875\u8BCD\u6761\u8868";
+    pickBtn.onclick = () => {
+      if (!this.plugin.settings.aiKey) {
+        new import_obsidian.Notice("\u5148\u5728\u8BBE\u7F6E\u91CC\u586B AI Key");
+        return;
+      }
+      new AiVocabModal(this.app, this.plugin, it, this.kind === "listening" ? "listening" : "reading", () => this.refreshCurrent()).open();
+    };
+    const quizBtn = tools.createEl("button", { cls: "elc-btn", text: it.quiz?.length ? `\u8BB0\u5FC6\u9898 ${it.quiz.length} \xB7 \u91CD\u65B0\u751F\u6210` : "\u751F\u6210\u8BB0\u5FC6\u9898" });
+    quizBtn.title = "AI \u751F\u6210 8 \u9053\u8BB0\u5FC6\u9898\uFF08\u670D\u52A1\u8BCD\u6761\u4E0E\u91CD\u96BE\u70B9\uFF09\uFF0C\u548C\u672C\u5377\u96C5\u601D\u539F\u9898\u5B8C\u5168\u5206\u5F00";
+    quizBtn.onclick = async () => {
+      quizBtn.disabled = true;
+      txt(quizBtn, "\u51FA\u9898\u4E2D\u2026");
+      try {
+        const quiz = await this.plugin.aiQuiz(it, 8);
+        if (quiz.length < 4) throw new Error("\u9898\u76EE\u592A\u5C11\uFF0C\u6362\u4E2A\u6A21\u578B\u518D\u8BD5");
+        await this.plugin.saveQuiz(it, quiz);
+        new import_obsidian.Notice(`\u5DF2\u751F\u6210 ${quiz.length} \u9053\u9898`);
+        await this.refreshCurrent();
+      } catch (e) {
+        new import_obsidian.Notice(`\u51FA\u9898\u5931\u8D25\uFF1A${String(e?.message || e).slice(0, 80)}`);
+      } finally {
+        quizBtn.disabled = false;
+      }
+    };
+    const addBtn = tools.createEl("button", { cls: "elc-btn", text: "\uFF0B \u8BCD\u6761" });
+    addBtn.onclick = () => this.openAddVocab("", "");
+    const vocabBtn = tools.createEl("button", { cls: "elc-btn", text: `\u8BCD\u6761 ${it.vocab.length}` });
+    vocabBtn.onclick = () => this.scrollToVocab();
+    if (this.kind === "listening" && it.audioFile && hasNode()) {
+      const hasAlign = Object.values(it.alignment || {}).some((arr) => arr.some((l) => l.start !== null));
+      const alignBtn = tools.createEl("button", { cls: "elc-btn", text: hasAlign ? "\u91CD\u65B0\u5BF9\u9F50" : "\u81EA\u52A8\u5BF9\u9F50" });
+      alignBtn.title = "whisper \u8BC6\u522B\u97F3\u9891 \u2192 \u4E0E\u539F\u6587\u53E5\u5B50\u5BF9\u9F50 \u2192 \u5199\u56DE align \u5757";
+      alignBtn.onclick = () => new AlignModal(this.app, this.plugin, it, () => this.refreshCurrent()).open();
+    }
+    const snSeq = [];
+    if (this.kind === "listening" && it.alignment) {
+      for (const p of it.paragraphs) for (const l of it.alignment[String(p.id)] || []) snSeq.push(l);
+    }
+    const snStop = /* @__PURE__ */ new Map();
+    snSeq.forEach((l, i) => {
+      if (!Number.isFinite(l.end)) return;
+      const next = snSeq[i + 1];
+      const cap = next && Number.isFinite(next.start) ? next.start - 0.05 : Infinity;
+      snStop.set(l, Math.max(l.end + 0.1, Math.min(l.end + 0.6, cap)));
+    });
+    for (const p of it.paragraphs) {
+      const block = body.createEl("div", { cls: "elc-para" });
+      if (this.kind === "listening" && it.alignment?.[String(p.id)]) {
+        const sns = block.createEl("div", { cls: "elc-sns" });
+        for (const line of it.alignment[String(p.id)]) {
+          const row = sns.createEl("div", { cls: "elc-sn-row" });
+          if (line.start !== null && line.end !== null) {
+            const t = row.createEl("button", { cls: "elc-sn-time", text: fmt(line.start) });
+            const stopAt = snStop.get(line);
+            t.onclick = () => this.seek(line.start, line.end, stopAt);
+            const st = row.createEl("span", { cls: "elc-sn-text" });
+            paintVocab(st, line.text, it.vocab, (v) => new WordModal(this.app, this.plugin, v, it.title, it, () => this.refreshCurrent()).open());
+            row.dataset.start = String(line.start);
+            row.dataset.end = String(line.end);
+            row.onclick = (e) => {
+              if (e.target.closest?.("button, .elc-vocab-hit")) return;
+              if (window.getSelection()?.toString().trim()) return;
+              this.seek(line.start, line.end, stopAt);
+            };
+          } else {
+            row.createEl("span", { cls: "elc-sn-text is-dim", text: line.text });
+          }
+        }
+      } else {
+        const pt = block.createEl("div", { cls: "elc-para-text" });
+        paintVocab(pt, p.text, it.vocab, (v) => new WordModal(this.app, this.plugin, v, it.title, it, () => this.refreshCurrent()).open());
+      }
+      const zh = it.translations.find((t) => String(t.paragraphId) === String(p.id));
+      if (this.plugin.settings.showZh && zh?.zh) {
+        block.createEl("div", { cls: "elc-para-zh", text: zh.zh });
+      }
+    }
+    const vocabSec = body.createEl("div", { cls: "elc-vocab" });
+    vocabSec.id = "elc-vocab";
+    vocabSec.createEl("div", { cls: "elc-sec-title", text: `\u672C\u7BC7\u8BCD\u6761 \xB7 ${it.vocab.length}` });
+    vocabSec.createEl("div", { cls: "elc-sec-hint", text: "\u70B9\u4EFB\u4E00\u8BCD\u6761\u770B\u97F3\u6807\u3001\u91CA\u4E49\u3001\u4F8B\u53E5\u4E0E\u53D1\u97F3" });
+    const grid = vocabSec.createEl("div", { cls: "elc-chips" });
+    for (const v of it.vocab) {
+      const chip = grid.createEl("button", { cls: "elc-chip" });
+      const head = chip.createEl("div", { cls: "elc-chip-head" });
+      head.createEl("b", { text: v.word });
+      if (v.phonetic) head.createEl("i", { cls: "elc-chip-ipa", text: v.phonetic });
+      chip.createEl("span", { text: shortGloss(v.meaning) });
+      chip.onclick = () => new WordModal(this.app, this.plugin, v, it.title, it, () => this.refreshCurrent()).open();
+    }
+    if (!it.vocab.length) vocabSec.createEl("div", { cls: "elc-empty", text: "\u8FD9\u7BC7\u6CA1\u6709\u8BCD\u6761" });
+    await this.renderLearnBlock(body, it);
+  }
+  async renderLearnBlock(body, it) {
+    const rec = await this.plugin.progressOf(it);
+    const state = this.plugin.reviewState(rec);
+    const box = body.createEl("div", { cls: "elc-learn" });
+    if (state === "new") {
+      const hint = box.createEl("div", { cls: "elc-learn-hint", text: "\u8BFB\u5B8C\u4E86\uFF1F\u6807\u8BB0\u540E\u4F1A\u8FDB\u5165\u590D\u4E60\u961F\u5217\uFF0C\u6309 1/3/7/15/30/60 \u5929\u5FAA\u73AF\u51FA\u9898\u3002" });
+      hint.addClass("elc-learn-sub");
+      const btn = box.createEl("button", { cls: "elc-btn is-on elc-learn-btn", text: "\u2713 \u6807\u8BB0\u4E3A\u5DF2\u5B66\u4E60" });
+      btn.onclick = async () => {
+        await this.plugin.setLearned(it, true);
+        new import_obsidian.Notice("\u5DF2\u52A0\u5165\u590D\u4E60\u961F\u5217\uFF0C\u660E\u5929\u89C1");
+        this.render();
+      };
+      return;
+    }
+    const info = box.createEl("div", { cls: "elc-learn-row" });
+    info.createEl("b", { text: state === "archived" ? "\u5DF2\u5F52\u6863" : "\u5DF2\u5B66\u4E60" });
+    info.createEl("span", {
+      cls: "elc-learn-sub",
+      text: [
+        rec.learnedAt ? `\u5B66\u4E60\u4E8E ${fmtDay(rec.learnedAt)}` : "",
+        `\u7B2C ${Number(rec.rounds || 0) + 1} \u8F6E`,
+        state === "archived" ? "\u5DF2\u5B8C\u6210\u5168\u90E8\u95F4\u9694" : `\u4E0B\u6B21 ${fmtDay(rec.dueAt)}`,
+        rec.lastScore ? `\u4E0A\u6B21 ${rec.lastScore} \u5206` : ""
+      ].filter(Boolean).join(" \xB7 ")
+    });
+    const acts = box.createEl("div", { cls: "elc-learn-acts" });
+    if (state !== "archived") {
+      const go = acts.createEl("button", { cls: "elc-btn", text: state === "later" ? "\u63D0\u524D\u590D\u4E60" : "\u5F00\u59CB\u672C\u8F6E\u590D\u4E60" });
+      go.onclick = () => this.startSession(it);
+    }
+    const undo = acts.createEl("button", { cls: "elc-btn", text: "\u64A4\u9500\u5DF2\u5B66\u4E60" });
+    undo.onclick = async () => {
+      await this.plugin.setLearned(it, false);
+      new import_obsidian.Notice("\u5DF2\u64A4\u9500\u5B66\u4E60\u72B6\u6001");
+      this.render();
+    };
+  }
+  scrollToVocab() {
+    this.root.querySelector("#elc-vocab")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  async renderReview(body) {
+    const q = await this.plugin.reviewQueue();
+    const head = body.createEl("div", { cls: "elc-rv-head" });
+    const main = head.createEl("div", { cls: "elc-rv-headmain" });
+    main.createEl("b", { text: q.due.length ? `\u4ECA\u65E5\u5230\u671F ${q.due.length} \u7BC7` : "\u4ECA\u5929\u6CA1\u6709\u5230\u671F\u6750\u6599" });
+    main.createEl("span", {
+      cls: "elc-rv-sub",
+      text: `\u961F\u5217 ${q.due.length + q.later.length} \u7BC7 \xB7 \u5DF2\u5F52\u6863 ${q.archived.length} \u7BC7 \xB7 \u672A\u5B66\u4E60 ${q.fresh.length} \u7BC7`
+    });
+    if (q.due.length) {
+      const start = head.createEl("button", { cls: "elc-btn is-on", text: "\u5F00\u59CB\u590D\u4E60" });
+      start.onclick = () => this.startSession(q.due[0].item);
+    }
+    const section = (title, rows, empty, mode) => {
+      const sec = body.createEl("div", { cls: "elc-rv-sec" });
+      sec.createEl("div", { cls: "elc-sec-title", text: `${title} \xB7 ${rows.length}` });
+      if (!rows.length) {
+        sec.createEl("div", { cls: "elc-empty", text: empty });
+        return;
+      }
+      for (const row of rows) {
+        const c = sec.createEl("div", { cls: "elc-rv-row" });
+        const m = c.createEl("div", { cls: "elc-rv-main" });
+        m.createEl("b", { text: `${row.item.seq ? `${row.item.seq} \xB7 ` : ""}${row.item.title}` });
+        m.createEl("span", {
+          cls: "elc-rv-sub",
+          text: [
+            row.item.type === "listening" ? "\u542C\u529B" : "\u9605\u8BFB",
+            stateLabel(row.state, row.rec),
+            `${(row.item.vocab || []).length} \u8BCD\u6761`
+          ].join(" \xB7 ")
+        });
+        if (mode === "due") {
+          const b = c.createEl("button", { cls: "elc-btn", text: "\u5F00\u59CB" });
+          b.onclick = (ev) => {
+            ev.stopPropagation();
+            this.startSession(row.item);
+          };
+        }
+        c.onclick = () => mode === "due" ? this.startSession(row.item) : this.openItem(row.item.type === "listening" ? "listening" : "reading", row.item);
+      }
+    };
+    const soon = q.later.filter((r) => {
+      const d = Date.parse(r.rec.dueAt || "");
+      return Number.isFinite(d) && dayDiff(d, Date.now()) <= 7;
+    });
+    section("\u4ECA\u65E5\u5230\u671F", q.due, "\u6CA1\u6709\u5230\u671F\u6750\u6599\u2014\u2014\u8BFB\u5B8C\u4E00\u7BC7\uFF0C\u5728\u6587\u7AE0\u5E95\u90E8\u70B9\u300C\u6807\u8BB0\u4E3A\u5DF2\u5B66\u4E60\u300D", "due");
+    section("\u672A\u6765 7 \u5929", soon, "\u672A\u6765\u4E00\u5468\u6CA1\u6709\u6392\u671F", "later");
+    section("\u672A\u5B66\u4E60", q.fresh.slice(0, 60), "\u5168\u90E8\u5B66\u5B8C\u4E86", "fresh");
+    section("\u5DF2\u5F52\u6863", q.archived.slice(0, 30), "\u8FD8\u6CA1\u6709\u5F52\u6863\u7684\u6750\u6599", "archived");
+  }
+  async startSession(item) {
+    this.session = {
+      item,
+      quiz: [],
+      idx: 0,
+      picked: null,
+      correct: 0,
+      wrong: [],
+      loading: true,
+      why: "",
+      from: "",
+      result: null
+    };
+    this.mode = "session";
+    this.render();
+    let r;
+    try {
+      r = await this.plugin.ensureQuiz(item, 10);
+    } catch (e) {
+      r = { quiz: [], from: "local", why: String(e?.message || e) };
+    }
+    if (!this.session || this.session.item !== item) return;
+    this.session.quiz = r.quiz || [];
+    this.session.from = r.from || "";
+    this.session.why = r.why || "";
+    this.session.loading = false;
+    this.render();
+  }
+  async renderSession(body) {
+    const s = this.session;
+    if (!s) return this.go("review");
+    const { item } = s;
+    const bar = body.createEl("div", { cls: "elc-detail-bar" });
+    const back = bar.createEl("button", { cls: "elc-icon-btn", text: "\u2039" });
+    back.onclick = () => {
+      this.session = null;
+      this.go("review");
+    };
+    bar.createEl("div", { cls: "elc-path", text: `\u590D\u4E60 \xB7 ${item.seq ? `${item.seq} \xB7 ` : ""}${item.title}` });
+    if (s.loading) {
+      body.createEl("div", { cls: "elc-rv-loading", text: "\u6B63\u5728\u51FA\u9898\u2026\uFF08\u9996\u6B21\u4F1A\u8C03\u7528 AI \u5E76\u5199\u8FDB Markdown\uFF0C\u4E4B\u540E\u76F4\u63A5\u590D\u7528\uFF09" });
+      return;
+    }
+    if (!s.quiz.length) {
+      body.createEl("div", { cls: "elc-empty", text: s.why || "\u8FD9\u7BC7\u51FA\u4E0D\u4E86\u9898\uFF1A\u8BCD\u6761\u592A\u5C11\uFF0C\u5148\u7528\u300CAI \u6311\u8BCD\u300D\u8865\u51E0\u4E2A\u8BCD\u6761" });
+      const b = body.createEl("button", { cls: "elc-btn", text: "\u8FD4\u56DE\u590D\u4E60" });
+      b.onclick = () => {
+        this.session = null;
+        this.go("review");
+      };
+      return;
+    }
+    if (s.idx >= s.quiz.length) return this.renderResult(body);
+    const q = s.quiz[s.idx];
+    const top = body.createEl("div", { cls: "elc-rv-progress" });
+    const fill = top.createEl("i");
+    fill.style.width = `${s.idx / s.quiz.length * 100}%`;
+    top.createEl("span", { cls: "elc-rv-count", text: `${s.idx + 1}/${s.quiz.length}` });
+    const card = body.createEl("div", { cls: "elc-q" });
+    card.createEl("div", { cls: "elc-q-tag", text: q.type === "tf" ? "\u5224\u65AD" : "\u9009\u62E9" });
+    card.createEl("div", { cls: "elc-q-text", text: q.question });
+    const opts = card.createEl("div", { cls: "elc-q-opts" });
+    const letters = ["A", "B", "C", "D"];
+    const answered = s.picked !== null;
+    q.options.forEach((o, i) => {
+      const id = q.type === "tf" ? i === 0 ? "T" : "F" : letters[i];
+      const b = opts.createEl("button", { cls: "elc-q-opt" });
+      if (q.type === "tf") {
+        b.addClass("is-tf");
+        b.createEl("span", { text: /^(true|t)$/i.test(String(o).trim()) ? "\u6B63\u786E" : /^(false|f)$/i.test(String(o).trim()) ? "\u9519\u8BEF" : o });
+      } else {
+        b.createEl("span", { cls: "elc-q-letter", text: id });
+        b.createEl("span", { text: o });
+      }
+      if (answered) {
+        b.disabled = true;
+        if (id === q.answer) b.addClass("is-right");
+        else if (id === s.picked) b.addClass("is-wrong");
+      } else {
+        b.onclick = () => this.answerQuestion(id);
+      }
+    });
+    if (!answered) return;
+    const ok = s.picked === q.answer;
+    const fb = body.createEl("div", { cls: "elc-q-fb" });
+    const ansText = q.type === "tf" ? q.answer === "T" ? "\u6B63\u786E" : "\u9519\u8BEF" : q.answer;
+    fb.createEl("b", { cls: ok ? "is-ok" : "is-no", text: ok ? "\u7B54\u5BF9" : `\u7B54\u9519 \xB7 \u6B63\u786E\u7B54\u6848 ${ansText}` });
+    if (q.quote) fb.createEl("div", { cls: "elc-q-quote", text: q.quote });
+    if (q.analysis) fb.createEl("div", { cls: "elc-q-ana", text: q.analysis });
+    const next = fb.createEl("button", {
+      cls: "elc-btn is-on",
+      text: s.idx + 1 >= s.quiz.length ? "\u67E5\u770B\u7ED3\u679C" : "\u4E0B\u4E00\u9898"
+    });
+    next.onclick = () => {
+      s.idx += 1;
+      s.picked = null;
+      this.render();
+    };
+  }
+  answerQuestion(id) {
+    const s = this.session;
+    if (!s || s.picked !== null) return;
+    const q = s.quiz[s.idx];
+    s.picked = id;
+    if (id === q.answer) s.correct += 1;
+    else {
+      const hit = (s.item.vocab || []).find(
+        (v) => v.word && new RegExp(`\\b${v.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(q.question)
+      );
+      if (hit) s.wrong.push(hit.word);
+    }
+    this.render();
+  }
+  async renderResult(body) {
+    const s = this.session;
+    if (!s.result) {
+      s.result = await this.plugin.finishRound(s.item, {
+        total: s.quiz.length,
+        correct: s.correct,
+        wrong: s.wrong
+      });
+    }
+    const r = s.result;
+    const total = s.quiz.length;
+    const score = total ? Math.round(s.correct / total * 100) : 0;
+    const card = body.createEl("div", { cls: "elc-rv-result" });
+    card.createEl("div", { cls: `elc-rv-score ${r.pass ? "is-pass" : "is-fail"}`, text: `${s.correct}/${total} \xB7 ${score} \u5206` });
+    card.createEl("div", {
+      cls: "elc-rv-sub",
+      text: r.pass ? r.archived ? "\u5168\u90E8\u95F4\u9694\u5B8C\u6210\uFF0C\u5DF2\u5F52\u6863" : `\u901A\u8FC7 \xB7 \u5347\u5230\u7B2C ${r.level + 1} \u7EA7 \xB7 \u4E0B\u6B21 ${fmtDay(r.dueAt)}` : `\u672A\u8FC7 80% \xB7 \u964D\u5230\u7B2C ${r.level + 1} \u7EA7 \xB7 \u4E0B\u6B21 ${fmtDay(r.dueAt)}\uFF08\u660E\u5929\u91CD\u6765\uFF09`
+    });
+    if (s.wrong.length) {
+      const wrap = card.createEl("div", { cls: "elc-rv-wrong" });
+      wrap.createEl("span", { text: "\u672C\u8F6E\u9519\u8BCD\uFF1A" });
+      for (const w of [...new Set(s.wrong)]) wrap.createEl("b", { text: w });
+    }
+    const acts = card.createEl("div", { cls: "elc-learn-acts" });
+    const again = acts.createEl("button", { cls: "elc-btn", text: "\u518D\u7EC3\u4E00\u8F6E" });
+    again.onclick = () => this.startSession(s.item);
+    const done = acts.createEl("button", { cls: "elc-btn is-on", text: "\u56DE\u5230\u590D\u4E60" });
+    done.onclick = () => {
+      this.session = null;
+      this.go("review");
+    };
+    const open = acts.createEl("button", { cls: "elc-btn", text: "\u770B\u539F\u6587" });
+    open.onclick = () => {
+      this.session = null;
+      this.openItem(s.item.type === "listening" ? "listening" : "reading", s.item);
+    };
+  }
+  setFollow(on) {
+    this.follow = on;
+    const back = this.root?.querySelector(".elc-fab-back");
+    if (back) back.toggleClass("is-on", !on);
+  }
+  async renderPlayer(body, it) {
+    if (!it.audioFile) {
+      body.createEl("div", { cls: "elc-empty", text: "\u8FD9\u4EFD\u6750\u6599\u6CA1\u6709\u97F3\u9891" });
+      return;
+    }
+    const vaultPath = it.path.replace(/[^/]+$/, "") + it.audioFile;
+    let src;
+    try {
+      src = this.app.vault.adapter.getResourcePath(vaultPath);
+    } catch (e) {
+      body.createEl("div", { cls: "elc-empty", text: `\u97F3\u9891\u8DEF\u5F84\u65E0\u6548\uFF1A${vaultPath}` });
+      return;
+    }
+    const seq = alignSeq(it);
+    const player = body.createEl("div", { cls: "elc-player" });
+    let audio = this.plugin.audio;
+    if (!audio || this.plugin.audioSrc !== src) {
+      if (audio) audio.pause();
+      audio = new Audio(src);
+      audio.preload = "metadata";
+      this.plugin.audio = audio;
+      this.plugin.audioSrc = src;
+    }
+    audio.playbackRate = this.plugin.rate || 1;
+    this.audioStopAt = null;
+    const r1 = player.createEl("div", { cls: "elc-player-row" });
+    const play = r1.createEl("button", { cls: "elc-play" });
+    const fab = this.root.createEl("button", { cls: "elc-fab" });
+    fab.title = "\u64AD\u653E / \u6682\u505C";
+    const back = this.root.createEl("button", { cls: "elc-fab elc-fab-back" });
+    back.title = "\u56DE\u5230\u5F53\u524D\u6717\u8BFB\u4F4D\u7F6E";
+    (0, import_obsidian.setIcon)(play, "play");
+    (0, import_obsidian.setIcon)(fab, "play");
+    (0, import_obsidian.setIcon)(back, "target");
+    back.onclick = () => {
+      this.setFollow(true);
+      this.curRow?.scrollIntoView({ block: "center", behavior: "smooth" });
+    };
+    body.addEventListener("wheel", () => {
+      if (this.follow) this.setFollow(false);
+    }, { passive: true });
+    const time = r1.createEl("span", { cls: "elc-time", text: "00:00" });
+    const bar = r1.createEl("div", { cls: "elc-bar" });
+    const fill = bar.createEl("i");
+    const durEl = r1.createEl("span", { cls: "elc-time", text: "--:--" });
+    const update = () => {
+      const d = audio.duration || it.duration || 0;
+      fill.style.width = d ? `${Math.min(100, audio.currentTime / d * 100)}%` : "0%";
+      txt(time, fmt(audio.currentTime));
+      if (d) txt(durEl, fmt(d));
+      if (this.loopRange && this.loopRange.on && audio.currentTime >= this.loopRange.end) {
+        audio.currentTime = this.loopRange.start;
+        this.audioStopAt = null;
+        audio.play();
+      } else if (this.audioStopAt !== null && audio.currentTime >= this.audioStopAt) {
+        this.audioStopAt = null;
+        audio.pause();
+      }
+      if (this.plugin.settings.skipIntro && seq.length && !(this.loopRange && this.loopRange.on)) {
+        const first = seq[0];
+        const last = seq[seq.length - 1];
+        const t = audio.currentTime;
+        if (t < first.start - 0.2) {
+          audio.currentTime = first.start;
+        } else if (t >= last.end + 0.6) {
+          this.audioStopAt = null;
+          audio.pause();
+        } else {
+          for (let i = 0; i < seq.length - 1; i++) {
+            const g0 = seq[i].end + 0.6;
+            const g1 = seq[i + 1].start;
+            if (g1 - g0 > 3 && t >= g0 && t < g1 - 0.2) {
+              audio.currentTime = g1;
+              break;
+            }
+          }
+        }
+      }
+      let cur = null;
+      for (const row of this.root.querySelectorAll(".elc-sn-row")) {
+        const s = Number(row.dataset.start);
+        const e = Number(row.dataset.end);
+        const on2 = Number.isFinite(s) && audio.currentTime >= s && audio.currentTime <= e;
+        row.toggleClass("is-on", on2);
+        if (on2) cur = row;
+      }
+      if (cur && cur !== this.curRow) {
+        this.curRow = cur;
+        if (this.follow) cur.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    };
+    const sync = (playing) => {
+      (0, import_obsidian.setIcon)(play, playing ? "pause" : "play");
+      (0, import_obsidian.setIcon)(fab, playing ? "pause" : "play");
+      fab.toggleClass("is-playing", playing);
+    };
+    const toggle = () => {
+      if (audio.paused) {
+        this.audioStopAt = null;
+        this.setFollow(true);
+        const last = seq[seq.length - 1];
+        if (this.plugin.settings.skipIntro && last && audio.currentTime >= last.end + 0.6) {
+          audio.currentTime = seq[0].start;
+        }
+        audio.play();
+      } else {
+        audio.pause();
+      }
+    };
+    const on = (ev, fn) => {
+      audio.addEventListener(ev, fn);
+      this._audioHandlers.push([ev, fn]);
+    };
+    play.onclick = toggle;
+    fab.onclick = toggle;
+    on("timeupdate", update);
+    on("loadedmetadata", update);
+    on("play", () => sync(true));
+    on("pause", () => sync(false));
+    on("ended", () => {
+      this.audioStopAt = null;
+      sync(false);
+    });
+    update();
+    sync(!audio.paused);
+    bar.onclick = (e) => {
+      const d = audio.duration || it.duration || 0;
+      if (!d) return;
+      const box = bar.getBoundingClientRect();
+      audio.currentTime = Math.max(0, Math.min(d, (e.clientX - box.left) / box.width * d));
+      update();
+    };
+    const r2 = player.createEl("div", { cls: "elc-player-tools" });
+    const mk = (label, fn) => {
+      const b = r2.createEl("button", { cls: "elc-btn", text: label });
+      b.onclick = fn;
+      return b;
+    };
+    mk("\xAB 15s", () => audio.currentTime = Math.max(0, audio.currentTime - 15));
+    mk("15s \xBB", () => audio.currentTime = audio.currentTime + 15);
+    const rateBtn = mk(`${this.plugin.rate || 1}x`, () => {
+      const r = this.plugin.rate || 1;
+      this.plugin.rate = r === 1 ? 0.75 : r === 0.75 ? 1.25 : r === 1.25 ? 1.5 : 1;
+      audio.playbackRate = this.plugin.rate;
+      txt(rateBtn, `${this.plugin.rate}x`);
+    });
+    const loopBtn = mk("\u5FAA\u73AF\u5F53\u524D\u53E5", () => {
+      const on2 = !(this.loopRange && this.loopRange.on);
+      this.loopRange = on2 ? { ...this.loopRange || { start: 0, end: 0 }, on: on2 } : null;
+      if (this.loopRange && !this.loopRange.end) {
+        new import_obsidian.Notice("\u5148\u70B9\u4E00\u53E5\u8BDD\u518D\u5F00\u5FAA\u73AF");
+        this.loopRange = null;
+        return;
+      }
+      loopBtn.toggleClass("is-on", on2);
+    });
+    if (this.loopRange?.on) loopBtn.addClass("is-on");
+    if (seq.length) {
+      const wrap = r2.createEl("label", { cls: "elc-skip" });
+      const box = wrap.createEl("input", { type: "checkbox" });
+      box.checked = !!this.plugin.settings.skipIntro;
+      wrap.createEl("span", { text: "\u8DF3\u8FC7\u65E0\u5173\u5185\u5BB9" });
+      wrap.title = "\u8DF3\u8FC7\u539F\u6587\u4E4B\u5916\u7684\u5F00\u573A\u4ECB\u7ECD\u3001section \u8FC7\u6E21\u4E0E\u7ED3\u5C3E";
+      box.onchange = async () => {
+        this.plugin.settings.skipIntro = box.checked;
+        await this.plugin.saveSettings();
+        update();
+      };
+    }
+  }
+  seek(start, end, stopAt) {
+    const audio = this.plugin.audio;
+    if (!audio) return;
+    audio.currentTime = start;
+    const stop = Number.isFinite(stopAt) ? stopAt : Number.isFinite(end) ? end : null;
+    this.audioStopAt = this.loopRange?.on ? null : stop;
+    this.setFollow(true);
+    audio.play();
+    if (this.loopRange) this.loopRange = { start, end: stop, on: this.loopRange.on };
+  }
+};
+var AiVocabModal = class extends import_obsidian.Modal {
+  constructor(app, plugin, material, type, onDone = null) {
+    super(app);
+    this.plugin = plugin;
+    this.material = material;
+    this.type = type;
+    this.onDone = onDone;
+    this.running = false;
+    this.cancelled = false;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.createEl("div", { cls: "elc-modal-word", text: "AI \u6311\u8BCD" });
+    contentEl.createEl("div", {
+      cls: "elc-import-hint",
+      text: "\u6309\u6BB5\u843D\u9010\u6BB5\u8C03\u7528\u6A21\u578B\uFF1A\u6BCF\u6BB5\u770B\u539F\u6587\uFF08\u6709\u8BD1\u6587\u5C31\u4E00\u8D77\u7ED9\uFF09\uFF0C\u53EA\u6311\u672C\u6BB5\u81EA\u5DF1\u7684\u91CD\u70B9\u8BCD\uFF0C\u5DF2\u6536\u5F55\u7684\u81EA\u52A8\u8DF3\u8FC7\u3002\u6BB5\u843D\u8D8A\u591A\u8017\u65F6\u8D8A\u957F\u3002"
+    });
+    const state = { perPara: 3 };
+    new import_obsidian.Setting(contentEl).setName("\u6BCF\u6BB5\u8BCD\u6761\u6570").setDesc("\u77ED\u6BB5\u53EF\u80FD\u6311\u4E0D\u6EE1\uFF1B\u957F\u6BB5\u6309\u8FD9\u4E2A\u6570\u63A7\u5236\u4E0A\u9650\u611F").addDropdown((d) => {
+      for (const n of [1, 2, 3, 4, 5]) d.addOption(String(n), `${n} \u4E2A`);
+      d.setValue("3").onChange((v) => state.perPara = Number(v));
+    });
+    const skip = this.material.paragraphs.length;
+    this.status = contentEl.createEl("div", { cls: "elc-import-status", text: `\u5F85\u6311\u8BCD\uFF1A${skip} \u6BB5 \xB7 \u73B0\u6709\u8BCD\u6761 ${this.material.vocab.length} \u6761` });
+    this.logEl = contentEl.createEl("pre", { cls: "elc-align-log elc-pick-log", text: "" });
+    const row = contentEl.createEl("div", { cls: "elc-modal-row" });
+    this.btn = row.createEl("button", { cls: "elc-btn is-on", text: "\u5F00\u59CB\u6311\u8BCD" });
+    this.btn.onclick = () => this.running ? this.stop() : this.start(state.perPara);
+    const close = row.createEl("button", { cls: "elc-btn", text: "\u5173\u95ED" });
+    close.onclick = () => {
+      this.cancelled = true;
+      this.close();
+    };
+  }
+  log(line) {
+    if (!this.logEl) return;
+    this.logEl.textContent += `${line}
+`;
+    this.logEl.scrollTop = this.logEl.scrollHeight;
+  }
+  async start(perPara) {
+    this.running = true;
+    this.cancelled = false;
+    txt(this.btn, "\u505C\u6B62");
+    try {
+      const { added, fails } = await this.plugin.aiPickVocabAll(this.material, {
+        perPara,
+        onProgress: (m) => {
+          if (!this.cancelled) txt(this.status, m);
+        }
+      });
+      if (this.cancelled) return;
+      const md = toMarkdown(this.material, { type: this.type, audioFile: this.material.audioFile || "" });
+      await this.app.vault.adapter.write(this.material.path, md);
+      txt(this.status, `\u5B8C\u6210\uFF1A\u65B0\u589E ${added.length} \u6761${fails.length ? ` \xB7 \u5931\u8D25 ${fails.join(" ")}` : ""}`);
+      if (added.length) this.log(added.map((w) => `\xB7 ${w}`).join("\n"));
+      if (this.onDone) await this.onDone();
+      new import_obsidian.Notice(`AI \u6311\u8BCD\u5B8C\u6210\uFF1A\u65B0\u589E ${added.length} \u6761`);
+    } catch (e) {
+      txt(this.status, `\u5931\u8D25\uFF1A${e.message || e}`);
+    } finally {
+      this.running = false;
+      if (!this.cancelled) txt(this.btn, "\u518D\u6311\u4E00\u6B21");
+    }
+  }
+  stop() {
+    this.cancelled = true;
+    txt(this.status, "\u5DF2\u505C\u6B62\uFF08\u672C\u6BB5\u7ED3\u679C\u4E0D\u5199\u5165\uFF09");
+    txt(this.btn, "\u5F00\u59CB\u6311\u8BCD");
+    this.running = false;
+  }
+};
+var ElcSettingTab = class extends import_obsidian.PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+  display() {
+    const { containerEl } = this;
+    containerEl.empty();
+    containerEl.createEl("h2", { text: "\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3" });
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: "\u76EE\u5F55\u91CC\u9700\u8981 reading/ \u4E0E listening/ \u4E24\u4E2A\u5B50\u6587\u4EF6\u5939\uFF0C\u6BCF\u7BC7\u6750\u6599\u4E00\u4E2A Markdown\uFF1B\u7559\u7A7A\u8868\u793A\u4F7F\u7528 vault \u6839\u76EE\u5F55\u3002"
+    });
+    new import_obsidian.Setting(containerEl).setName("\u6570\u636E\u76EE\u5F55").setDesc("\u76F8\u5BF9 vault \u7684\u8DEF\u5F84\uFF0C\u4F8B\u5982 English\uFF1B\u7559\u7A7A\u5219\u4E3A\u6839\u76EE\u5F55").addText(
+      (t) => t.setPlaceholder("English").setValue(this.plugin.settings.dataRoot).onChange(async (v) => {
+        this.plugin.settings.dataRoot = v.trim();
+        await this.plugin.saveSettings();
+        await this.plugin.loadLibrary(true);
+      })
+    );
+    new import_obsidian.Setting(containerEl).setName("\u9ED8\u8BA4\u663E\u793A\u8BD1\u6587").addToggle(
+      (t) => t.setValue(this.plugin.settings.showZh).onChange(async (v) => {
+        this.plugin.settings.showZh = v;
+        await this.plugin.saveSettings();
+      })
+    );
+    containerEl.createEl("h3", { text: "\u542C\u529B\u5BF9\u9F50\uFF08whisper\uFF09" });
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: "\u5728\u542C\u529B\u8BE6\u60C5\u9875\u70B9\u300C\u81EA\u52A8\u5BF9\u9F50\u300D\u65F6\u8C03\u7528\u672C\u673A whisper\uFF0C\u628A\u53E5\u7EA7\u65F6\u95F4\u6233\u5199\u56DE Markdown \u7684 align \u5757\u3002\u9700\u8981\u672C\u673A\u6709 uv \u6216 python3\uFF0C\u9996\u6B21\u4F1A\u4E0B\u8F7D\u4F9D\u8D56\u4E0E\u6A21\u578B\u3002"
+    });
+    new import_obsidian.Setting(containerEl).setName("ASR \u547D\u4EE4").setDesc("\u53EF\u6267\u884C\u547D\u4EE4\uFF0C\u540E\u9762\u4F1A\u81EA\u52A8\u8FFD\u52A0 asr-align.py \u4E0E\u53C2\u6570\u3002\u9ED8\u8BA4\u7528 uv \u4E34\u65F6\u73AF\u5883\uFF0C\u4E0D\u6C61\u67D3\u5168\u5C40").addText(
+      (t) => t.setPlaceholder("/opt/homebrew/bin/uv run --with openai-whisper python").setValue(this.plugin.settings.asrCmd || "").onChange(async (v) => {
+        this.plugin.settings.asrCmd = v.trim();
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian.Setting(containerEl).setName("whisper \u6A21\u578B").setDesc("base.en \u7EA6 150MB\uFF0C\u7CBE\u5EA6\u4E00\u822C\u4F46\u5FEB\uFF1Bsmall.en \u7EA6 500MB\uFF0C\u4EBA\u540D\u4E0E\u8FDE\u8BFB\u66F4\u7A33").addDropdown(
+      (d) => d.addOption("tiny.en", "tiny.en").addOption("base.en", "base.en").addOption("small.en", "small.en").addOption("medium.en", "medium.en").setValue(this.plugin.settings.asrModel || "base.en").onChange(async (v) => {
+        this.plugin.settings.asrModel = v;
+        await this.plugin.saveSettings();
+      })
+    );
+    containerEl.createEl("h3", { text: "\u8BCD\u6761\u6717\u8BFB\uFF08Edge TTS\uFF09" });
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: "\u9996\u9875\u8BCD\u6761\u64AD\u653E\u5668\u7528\u5FAE\u8F6F Edge \u795E\u7ECF\u8BED\u97F3\uFF0C\u8054\u7F51\u5408\u6210\u540E\u7F13\u5B58\u5230 _elc/tts\uFF0C\u91CD\u590D\u542C\u4E0D\u518D\u8BF7\u6C42\u3002\u9996\u6B21\u4F1A\u7531 uv \u5B89\u88C5 edge-tts\u3002"
+    });
+    new import_obsidian.Setting(containerEl).setName("TTS \u547D\u4EE4").setDesc("\u53EF\u6267\u884C\u547D\u4EE4\uFF0C\u540E\u9762\u81EA\u52A8\u8FFD\u52A0 tts-edge.py \u4E0E\u53C2\u6570").addText(
+      (t) => t.setPlaceholder("/opt/homebrew/bin/uv run --with edge-tts python").setValue(this.plugin.settings.ttsCmd || "").onChange(async (v) => {
+        this.plugin.settings.ttsCmd = v.trim();
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian.Setting(containerEl).setName("\u4E2D\u6587\u97F3\u8272").addDropdown(
+      (d) => d.addOption("zh-CN-XiaoxiaoNeural", "\u6653\u6653 \xB7 \u5973\u58F0").addOption("zh-CN-XiaoyiNeural", "\u6653\u4F0A \xB7 \u5973\u58F0").addOption("zh-CN-YunxiNeural", "\u4E91\u5E0C \xB7 \u7537\u58F0").addOption("zh-CN-YunyangNeural", "\u4E91\u626C \xB7 \u7537\u58F0").setValue(this.plugin.settings.ttsVoiceZh || "zh-CN-XiaoxiaoNeural").onChange(async (v) => {
+        this.plugin.settings.ttsVoiceZh = v;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian.Setting(containerEl).setName("\u82F1\u6587\u97F3\u8272").setDesc("\u96C5\u601D\u4EE5\u82F1\u97F3\u4E3A\u4E3B\uFF0C\u9ED8\u8BA4 Sonia\uFF08\u82F1\u97F3\u5973\u58F0\uFF09").addDropdown(
+      (d) => d.addOption("en-GB-SoniaNeural", "Sonia \xB7 \u82F1\u97F3\u5973\u58F0").addOption("en-GB-RyanNeural", "Ryan \xB7 \u82F1\u97F3\u7537\u58F0").addOption("en-US-AriaNeural", "Aria \xB7 \u7F8E\u97F3\u5973\u58F0").addOption("en-US-GuyNeural", "Guy \xB7 \u7F8E\u97F3\u7537\u58F0").setValue(this.plugin.settings.ttsVoiceEn || "en-GB-SoniaNeural").onChange(async (v) => {
+        this.plugin.settings.ttsVoiceEn = v;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian.Setting(containerEl).setName("\u8BED\u901F").setDesc("Edge TTS \u901F\u7387\uFF0C\u5982 +0%\u3001-10%\u3001+15%").addText(
+      (t) => t.setPlaceholder("+0%").setValue(this.plugin.settings.ttsRate || "+0%").onChange(async (v) => {
+        this.plugin.settings.ttsRate = v.trim() || "+0%";
+        await this.plugin.saveSettings();
+      })
+    );
+    containerEl.createEl("h3", { text: "AI \u751F\u6210\uFF08\u5BFC\u5165\u65F6\u7528\uFF09" });
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: "\u9009\u670D\u52A1\u5546\u5E76\u586B Key\uFF1B\u5BFC\u5165\u65F6\u52FE\u9009\u300CAI \u751F\u6210\u8BD1\u6587\u300D\u624D\u4F1A\u8C03\u7528\uFF0CKey \u53EA\u5B58\u5728\u672C vault \u7684\u63D2\u4EF6\u6570\u636E\u91CC\u3002"
+    });
+    new import_obsidian.Setting(containerEl).setName("\u670D\u52A1\u5546").setDesc("OpenRouter \u53EF\u76F4\u63A5\u62C9\u53D6\u5F53\u524D\u514D\u8D39\u6A21\u578B\uFF1B\u81EA\u5B9A\u4E49\u586B\u4EFB\u610F OpenAI \u517C\u5BB9\u5730\u5740").addDropdown(
+      (d) => d.addOption("zhipu", "\u667A\u8C31 BigModel").addOption("openrouter", "OpenRouter").addOption("custom", "\u81EA\u5B9A\u4E49\uFF08OpenAI \u517C\u5BB9\uFF09").setValue(this.plugin.detectProvider()).onChange(async (v) => {
+        this.plugin.settings.aiProvider = v;
+        const base = this.plugin.providerBase(v);
+        if (base) this.plugin.settings.aiBase = base;
+        await this.plugin.saveSettings();
+        this.display();
+      })
+    );
+    new import_obsidian.Setting(containerEl).setName("\u63A5\u53E3\u5730\u5740").setDesc("\u4F8B\u5982 https://api.openai.com/v1 \u6216\u81EA\u5EFA\u7F51\u5173\u5730\u5740").addText(
+      (t) => t.setPlaceholder("https://api.openai.com/v1").setValue(this.plugin.settings.aiBase || "").onChange(async (v) => {
+        this.plugin.settings.aiBase = v.trim();
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian.Setting(containerEl).setName("API Key").addText((t) => {
+      t.inputEl.type = "password";
+      t.setPlaceholder("sk-\u2026").setValue(this.plugin.settings.aiKey || "").onChange(async (v) => {
+        this.plugin.settings.aiKey = v.trim();
+        await this.plugin.saveSettings();
+      });
+    });
+    if (this.plugin.detectProvider() === "openrouter") {
+      const models = Array.isArray(this.plugin.settings.orModels) ? this.plugin.settings.orModels : [];
+      const status = containerEl.createEl("p", { cls: "setting-item-description" });
+      const showStatus = () => {
+        const ts = this.plugin.settings.orFetched;
+        txt(
+          status,
+          models.length ? `\u5DF2\u7F13\u5B58 ${models.length} \u4E2A\u514D\u8D39\u6A21\u578B${ts ? " \xB7 " + new Date(ts).toLocaleString() : ""}` : "\u8FD8\u6CA1\u62C9\u53D6\uFF1A\u586B\u597D Key \u540E\u70B9\u300C\u62C9\u53D6 / \u5237\u65B0\u300D"
+        );
+      };
+      showStatus();
+      new import_obsidian.Setting(containerEl).setName("\u514D\u8D39\u6A21\u578B").setDesc("\u8C03\u7528 /models \u63A5\u53E3\uFF0C\u53EA\u4FDD\u7559 pricing \u4E3A 0 \u7684\u6A21\u578B").addButton(
+        (b) => b.setButtonText("\u62C9\u53D6 / \u5237\u65B0").onClick(async () => {
+          dis(b.buttonEl, true);
+          txt(b.buttonEl, "\u62C9\u53D6\u4E2D\u2026");
+          try {
+            const list = await this.plugin.fetchOpenRouterFree();
+            new import_obsidian.Notice(`\u62C9\u5230 ${list.length} \u4E2A\u514D\u8D39\u6A21\u578B`);
+            this.display();
+          } catch (e) {
+            new import_obsidian.Notice(`\u62C9\u53D6\u5931\u8D25\uFF1A${e.message || e}`);
+            txt(status, `\u62C9\u53D6\u5931\u8D25\uFF1A${e.message || e}`);
+          } finally {
+            dis(b.buttonEl, false);
+            txt(b.buttonEl, "\u62C9\u53D6 / \u5237\u65B0");
+          }
+        })
+      );
+      if (!models.length && (this.plugin.settings.aiKey || "").trim() && !this._orFetching && !this.plugin.settings.orFetched) {
+        this._orFetching = true;
+        txt(status, "\u81EA\u52A8\u62C9\u53D6\u4E2D\u2026");
+        this.plugin.fetchOpenRouterFree().then(() => {
+          this._orFetching = false;
+          this.display();
+        }).catch((e) => {
+          this._orFetching = false;
+          txt(status, `\u81EA\u52A8\u62C9\u53D6\u5931\u8D25\uFF1A${e.message || e}\uFF08\u53EF\u70B9\u6309\u94AE\u91CD\u8BD5\uFF09`);
+        });
+      }
+      if (models.length) {
+        new import_obsidian.Setting(containerEl).setName("\u9009\u62E9\u514D\u8D39\u6A21\u578B").setDesc("\u5199\u5165\u300C\u6A21\u578B\u540D\u300D\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u5728\u4E0B\u4E00\u6761\u91CC\u624B\u6539").addDropdown((d) => {
+          d.addOption("", "\uFF08\u672A\u9009\u62E9\uFF09");
+          for (const m of models) d.addOption(m.id, `${m.name} \xB7 ${m.id}`);
+          d.setValue(this.plugin.settings.aiModel || "").onChange(async (v) => {
+            this.plugin.settings.aiModel = v;
+            await this.plugin.saveSettings();
+          });
+        });
+      }
+    }
+    new import_obsidian.Setting(containerEl).setName("\u6A21\u578B\u540D").setDesc("\u4F8B\u5982 gpt-4o-mini / openrouter/free-model-id").addText(
+      (t) => t.setPlaceholder("gpt-4o-mini").setValue(this.plugin.settings.aiModel || "").onChange(async (v) => {
+        this.plugin.settings.aiModel = v.trim();
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian.Setting(containerEl).setName("\u6D4B\u8BD5\u8FDE\u63A5").setDesc("\u53D1\u4E00\u6B21\u6700\u5C0F\u8BF7\u6C42\uFF0C\u9A8C\u8BC1\u5730\u5740 / Key / \u6A21\u578B\u662F\u5426\u53EF\u7528").addButton((b) => {
+      b.setButtonText("\u6D4B\u8BD5");
+      b.onClick(async () => {
+        b.setDisabled(true);
+        b.setButtonText("\u6D4B\u8BD5\u4E2D\u2026");
+        const t0 = Date.now();
+        try {
+          const out = await this.plugin.aiChat([{ role: "user", content: "\u53EA\u56DE\u590D\u4E24\u4E2A\u5B57\u7B26\uFF1Aok" }], 0);
+          const reply = String(out || "").trim().slice(0, 60) || "(\u7A7A\u56DE\u590D)";
+          new import_obsidian.Notice(`\u8FDE\u63A5\u6B63\u5E38 \xB7 ${Date.now() - t0}ms \xB7 ${reply}`);
+        } catch (e) {
+          new import_obsidian.Notice(`\u8FDE\u63A5\u5931\u8D25\uFF1A${e.message || e}`);
+        } finally {
+          b.setDisabled(false);
+          b.setButtonText("\u6D4B\u8BD5");
+        }
+      });
+    });
+    containerEl.createEl("h3", { text: "\u6717\u8BFB\u7A3F\u751F\u6210\uFF08\u53EF\u5355\u72EC\u914D\u7F6E\uFF09" });
+    containerEl.createEl("p", {
+      cls: "setting-item-description",
+      text: "\u53EA\u5F71\u54CD\u300C\u751F\u6210 / \u91CD\u65B0\u751F\u6210\u6717\u8BFB\u7A3F\u300D\u3002\u7559\u7A7A\u5219\u6CBF\u7528\u4E0A\u9762\u7684 AI \u914D\u7F6E\uFF1B\u5EFA\u8BAE\u7528\u80FD\u7A33\u5B9A\u8F93\u51FA JSON \u7684\u6A21\u578B\uFF08GLM-4-Flash \u5373\u53EF\uFF09\u3002"
+    });
+    const scriptRow = (name, desc, key, ph) => new import_obsidian.Setting(containerEl).setName(name).setDesc(desc).addText(
+      (t) => t.setPlaceholder(ph).setValue(this.plugin.settings[key] || "").onChange(async (v) => {
+        this.plugin.settings[key] = v.trim();
+        await this.plugin.saveSettings();
+      })
+    );
+    scriptRow("\u6717\u8BFB\u7A3F\u5730\u5740", "OpenAI \u517C\u5BB9\u5730\u5740\uFF0C\u9ED8\u8BA4\u667A\u8C31", "scriptAiBase", "https://open.bigmodel.cn/api/paas/v4");
+    scriptRow("\u6717\u8BFB\u7A3F Key", "\u7559\u7A7A\u5219\u7528\u4E0A\u9762\u7684 Key", "scriptAiKey", "");
+    scriptRow("\u6717\u8BFB\u7A3F\u6A21\u578B", "\u7559\u7A7A\u5219\u7528\u4E0A\u9762\u7684\u6A21\u578B", "scriptAiModel", "glm-4-flash");
+    new import_obsidian.Setting(containerEl).setName("\u97F3\u6807\u8865\u5168").setDesc("\u8BCD\u6761\u8868\u91CC\u97F3\u6807\u4E3A\u7A7A\u65F6\uFF0C\u4ECE dictionaryapi.dev \u514D\u8D39\u67E5\u8BE2\uFF08\u4EC5\u5355\u8BCD\uFF09").addButton(
+      (b) => b.setButtonText("\u8865\u5168\u5F53\u524D\u8BCD\u6761").onClick(async () => {
+        const lib = await this.plugin.loadLibrary();
+        const all = [...lib.reading, ...lib.listening];
+        let filled = 0;
+        for (const it of all) {
+          const file = this.app.vault.getAbstractFileByPath(it.path);
+          if (!file) continue;
+          const text = await this.app.vault.read(file);
+          const missing = it.vocab.filter((v) => !v.phonetic && /^[a-zA-Z'-]+$/.test(v.word) && !v.word.includes(" "));
+          const got = [];
+          for (const v of missing) {
+            try {
+              const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(v.word)}`);
+              if (!res.ok) continue;
+              const data = await res.json();
+              const ipa = (data[0]?.phonetic || data[0]?.phonetics?.find((p) => p.text)?.text || "").trim();
+              if (ipa) got.push([v, ipa]);
+            } catch (e) {
+            }
+          }
+          if (!got.length) continue;
+          let next = text;
+          for (const [v, ipa] of got) {
+            const needle = `| ${v.word} |  |`;
+            if (next.includes(needle)) {
+              next = next.replace(needle, `| ${v.word} | ${ipa} |`);
+              filled++;
+            }
+          }
+          await this.app.vault.modify(file, next);
+        }
+        new import_obsidian.Notice(filled ? `\u5DF2\u8865\u5168 ${filled} \u4E2A\u97F3\u6807` : "\u6CA1\u6709\u53EF\u8865\u5168\u7684\u8BCD\u6761");
+      })
+    );
+  }
+};
