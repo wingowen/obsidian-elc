@@ -3626,10 +3626,11 @@ var ElcSettingTab = class extends import_obsidian.PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
+    const mobile = Boolean(import_obsidian.Platform?.isMobileApp || import_obsidian.Platform?.isMobile);
     containerEl.createEl("h2", { text: "\u82F1\u8BED\u5B66\u4E60\u4E2D\u5FC3" });
     containerEl.createEl("p", {
       cls: "setting-item-description",
-      text: "\u76EE\u5F55\u91CC\u9700\u8981 reading/ \u4E0E listening/ \u4E24\u4E2A\u5B50\u6587\u4EF6\u5939\uFF0C\u6BCF\u7BC7\u6750\u6599\u4E00\u4E2A Markdown\uFF1B\u7559\u7A7A\u8868\u793A\u4F7F\u7528 vault \u6839\u76EE\u5F55\u3002"
+      text: mobile ? "\u79FB\u52A8\u7AEF\u53EA\u4FDD\u7559\u4E91\u7AEF\u80FD\u529B\u8BBE\u7F6E\uFF1B\u672C\u673A whisper \u5BF9\u9F50\u4E0E Edge TTS \u6717\u8BFB\u4F9D\u8D56\u684C\u9762\u7AEF\u547D\u4EE4\uFF0C\u5DF2\u9690\u85CF\u3002" : "\u76EE\u5F55\u91CC\u9700\u8981 reading/ \u4E0E listening/ \u4E24\u4E2A\u5B50\u6587\u4EF6\u5939\uFF0C\u6BCF\u7BC7\u6750\u6599\u4E00\u4E2A Markdown\uFF1B\u7559\u7A7A\u8868\u793A\u4F7F\u7528 vault \u6839\u76EE\u5F55\u3002"
     });
     new import_obsidian.Setting(containerEl).setName("\u6570\u636E\u76EE\u5F55").setDesc("\u76F8\u5BF9 vault \u7684\u8DEF\u5F84\uFF0C\u4F8B\u5982 English\uFF1B\u7559\u7A7A\u5219\u4E3A\u6839\u76EE\u5F55").addText(
       (t) => t.setPlaceholder("English").setValue(this.plugin.settings.dataRoot).onChange(async (v) => {
@@ -3644,52 +3645,54 @@ var ElcSettingTab = class extends import_obsidian.PluginSettingTab {
         await this.plugin.saveSettings();
       })
     );
-    containerEl.createEl("h3", { text: "\u542C\u529B\u5BF9\u9F50\uFF08whisper\uFF09" });
-    containerEl.createEl("p", {
-      cls: "setting-item-description",
-      text: "\u5728\u542C\u529B\u8BE6\u60C5\u9875\u70B9\u300C\u81EA\u52A8\u5BF9\u9F50\u300D\u65F6\u8C03\u7528\u672C\u673A whisper\uFF0C\u628A\u53E5\u7EA7\u65F6\u95F4\u6233\u5199\u56DE Markdown \u7684 align \u5757\u3002\u9700\u8981\u672C\u673A\u6709 uv \u6216 python3\uFF0C\u9996\u6B21\u4F1A\u4E0B\u8F7D\u4F9D\u8D56\u4E0E\u6A21\u578B\u3002"
-    });
-    new import_obsidian.Setting(containerEl).setName("ASR \u547D\u4EE4").setDesc("\u53EF\u6267\u884C\u547D\u4EE4\uFF0C\u540E\u9762\u4F1A\u81EA\u52A8\u8FFD\u52A0 asr-align.py \u4E0E\u53C2\u6570\u3002\u9ED8\u8BA4\u7528 uv \u4E34\u65F6\u73AF\u5883\uFF0C\u4E0D\u6C61\u67D3\u5168\u5C40").addText(
-      (t) => t.setPlaceholder("/opt/homebrew/bin/uv run --with openai-whisper python").setValue(this.plugin.settings.asrCmd || "").onChange(async (v) => {
-        this.plugin.settings.asrCmd = v.trim();
-        await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian.Setting(containerEl).setName("whisper \u6A21\u578B").setDesc("base.en \u7EA6 150MB\uFF0C\u7CBE\u5EA6\u4E00\u822C\u4F46\u5FEB\uFF1Bsmall.en \u7EA6 500MB\uFF0C\u4EBA\u540D\u4E0E\u8FDE\u8BFB\u66F4\u7A33").addDropdown(
-      (d) => d.addOption("tiny.en", "tiny.en").addOption("base.en", "base.en").addOption("small.en", "small.en").addOption("medium.en", "medium.en").setValue(this.plugin.settings.asrModel || "base.en").onChange(async (v) => {
-        this.plugin.settings.asrModel = v;
-        await this.plugin.saveSettings();
-      })
-    );
-    containerEl.createEl("h3", { text: "\u8BCD\u6761\u6717\u8BFB\uFF08Edge TTS\uFF09" });
-    containerEl.createEl("p", {
-      cls: "setting-item-description",
-      text: "\u9996\u9875\u8BCD\u6761\u64AD\u653E\u5668\u7528\u5FAE\u8F6F Edge \u795E\u7ECF\u8BED\u97F3\uFF0C\u8054\u7F51\u5408\u6210\u540E\u7F13\u5B58\u5230 _elc/tts\uFF0C\u91CD\u590D\u542C\u4E0D\u518D\u8BF7\u6C42\u3002\u9996\u6B21\u4F1A\u7531 uv \u5B89\u88C5 edge-tts\u3002"
-    });
-    new import_obsidian.Setting(containerEl).setName("TTS \u547D\u4EE4").setDesc("\u53EF\u6267\u884C\u547D\u4EE4\uFF0C\u540E\u9762\u81EA\u52A8\u8FFD\u52A0 tts-edge.py \u4E0E\u53C2\u6570").addText(
-      (t) => t.setPlaceholder("/opt/homebrew/bin/uv run --with edge-tts python").setValue(this.plugin.settings.ttsCmd || "").onChange(async (v) => {
-        this.plugin.settings.ttsCmd = v.trim();
-        await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian.Setting(containerEl).setName("\u4E2D\u6587\u97F3\u8272").addDropdown(
-      (d) => d.addOption("zh-CN-XiaoxiaoNeural", "\u6653\u6653 \xB7 \u5973\u58F0").addOption("zh-CN-XiaoyiNeural", "\u6653\u4F0A \xB7 \u5973\u58F0").addOption("zh-CN-YunxiNeural", "\u4E91\u5E0C \xB7 \u7537\u58F0").addOption("zh-CN-YunyangNeural", "\u4E91\u626C \xB7 \u7537\u58F0").setValue(this.plugin.settings.ttsVoiceZh || "zh-CN-XiaoxiaoNeural").onChange(async (v) => {
-        this.plugin.settings.ttsVoiceZh = v;
-        await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian.Setting(containerEl).setName("\u82F1\u6587\u97F3\u8272").setDesc("\u96C5\u601D\u4EE5\u82F1\u97F3\u4E3A\u4E3B\uFF0C\u9ED8\u8BA4 Sonia\uFF08\u82F1\u97F3\u5973\u58F0\uFF09").addDropdown(
-      (d) => d.addOption("en-GB-SoniaNeural", "Sonia \xB7 \u82F1\u97F3\u5973\u58F0").addOption("en-GB-RyanNeural", "Ryan \xB7 \u82F1\u97F3\u7537\u58F0").addOption("en-US-AriaNeural", "Aria \xB7 \u7F8E\u97F3\u5973\u58F0").addOption("en-US-GuyNeural", "Guy \xB7 \u7F8E\u97F3\u7537\u58F0").setValue(this.plugin.settings.ttsVoiceEn || "en-GB-SoniaNeural").onChange(async (v) => {
-        this.plugin.settings.ttsVoiceEn = v;
-        await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian.Setting(containerEl).setName("\u8BED\u901F").setDesc("Edge TTS \u901F\u7387\uFF0C\u5982 +0%\u3001-10%\u3001+15%").addText(
-      (t) => t.setPlaceholder("+0%").setValue(this.plugin.settings.ttsRate || "+0%").onChange(async (v) => {
-        this.plugin.settings.ttsRate = v.trim() || "+0%";
-        await this.plugin.saveSettings();
-      })
-    );
+    if (!mobile) {
+      containerEl.createEl("h3", { text: "\u542C\u529B\u5BF9\u9F50\uFF08whisper\uFF09" });
+      containerEl.createEl("p", {
+        cls: "setting-item-description",
+        text: "\u5728\u542C\u529B\u8BE6\u60C5\u9875\u70B9\u300C\u81EA\u52A8\u5BF9\u9F50\u300D\u65F6\u8C03\u7528\u672C\u673A whisper\uFF0C\u628A\u53E5\u7EA7\u65F6\u95F4\u6233\u5199\u56DE Markdown \u7684 align \u5757\u3002\u9700\u8981\u672C\u673A\u6709 uv \u6216 python3\uFF0C\u9996\u6B21\u4F1A\u4E0B\u8F7D\u4F9D\u8D56\u4E0E\u6A21\u578B\u3002"
+      });
+      new import_obsidian.Setting(containerEl).setName("ASR \u547D\u4EE4").setDesc("\u53EF\u6267\u884C\u547D\u4EE4\uFF0C\u540E\u9762\u4F1A\u81EA\u52A8\u8FFD\u52A0 asr-align.py \u4E0E\u53C2\u6570\u3002\u9ED8\u8BA4\u7528 uv \u4E34\u65F6\u73AF\u5883\uFF0C\u4E0D\u6C61\u67D3\u5168\u5C40").addText(
+        (t) => t.setPlaceholder("/opt/homebrew/bin/uv run --with openai-whisper python").setValue(this.plugin.settings.asrCmd || "").onChange(async (v) => {
+          this.plugin.settings.asrCmd = v.trim();
+          await this.plugin.saveSettings();
+        })
+      );
+      new import_obsidian.Setting(containerEl).setName("whisper \u6A21\u578B").setDesc("base.en \u7EA6 150MB\uFF0C\u7CBE\u5EA6\u4E00\u822C\u4F46\u5FEB\uFF1Bsmall.en \u7EA6 500MB\uFF0C\u4EBA\u540D\u4E0E\u8FDE\u8BFB\u66F4\u7A33").addDropdown(
+        (d) => d.addOption("tiny.en", "tiny.en").addOption("base.en", "base.en").addOption("small.en", "small.en").addOption("medium.en", "medium.en").setValue(this.plugin.settings.asrModel || "base.en").onChange(async (v) => {
+          this.plugin.settings.asrModel = v;
+          await this.plugin.saveSettings();
+        })
+      );
+      containerEl.createEl("h3", { text: "\u8BCD\u6761\u6717\u8BFB\uFF08Edge TTS\uFF09" });
+      containerEl.createEl("p", {
+        cls: "setting-item-description",
+        text: "\u9996\u9875\u8BCD\u6761\u64AD\u653E\u5668\u7528\u5FAE\u8F6F Edge \u795E\u7ECF\u8BED\u97F3\uFF0C\u8054\u7F51\u5408\u6210\u540E\u7F13\u5B58\u5230 _elc/tts\uFF0C\u91CD\u590D\u542C\u4E0D\u518D\u8BF7\u6C42\u3002\u9996\u6B21\u4F1A\u7531 uv \u5B89\u88C5 edge-tts\u3002"
+      });
+      new import_obsidian.Setting(containerEl).setName("TTS \u547D\u4EE4").setDesc("\u53EF\u6267\u884C\u547D\u4EE4\uFF0C\u540E\u9762\u81EA\u52A8\u8FFD\u52A0 tts-edge.py \u4E0E\u53C2\u6570").addText(
+        (t) => t.setPlaceholder("/opt/homebrew/bin/uv run --with edge-tts python").setValue(this.plugin.settings.ttsCmd || "").onChange(async (v) => {
+          this.plugin.settings.ttsCmd = v.trim();
+          await this.plugin.saveSettings();
+        })
+      );
+      new import_obsidian.Setting(containerEl).setName("\u4E2D\u6587\u97F3\u8272").addDropdown(
+        (d) => d.addOption("zh-CN-XiaoxiaoNeural", "\u6653\u6653 \xB7 \u5973\u58F0").addOption("zh-CN-XiaoyiNeural", "\u6653\u4F0A \xB7 \u5973\u58F0").addOption("zh-CN-YunxiNeural", "\u4E91\u5E0C \xB7 \u7537\u58F0").addOption("zh-CN-YunyangNeural", "\u4E91\u626C \xB7 \u7537\u58F0").setValue(this.plugin.settings.ttsVoiceZh || "zh-CN-XiaoxiaoNeural").onChange(async (v) => {
+          this.plugin.settings.ttsVoiceZh = v;
+          await this.plugin.saveSettings();
+        })
+      );
+      new import_obsidian.Setting(containerEl).setName("\u82F1\u6587\u97F3\u8272").setDesc("\u96C5\u601D\u4EE5\u82F1\u97F3\u4E3A\u4E3B\uFF0C\u9ED8\u8BA4 Sonia\uFF08\u82F1\u97F3\u5973\u58F0\uFF09").addDropdown(
+        (d) => d.addOption("en-GB-SoniaNeural", "Sonia \xB7 \u82F1\u97F3\u5973\u58F0").addOption("en-GB-RyanNeural", "Ryan \xB7 \u82F1\u97F3\u7537\u58F0").addOption("en-US-AriaNeural", "Aria \xB7 \u7F8E\u97F3\u5973\u58F0").addOption("en-US-GuyNeural", "Guy \xB7 \u7F8E\u97F3\u7537\u58F0").setValue(this.plugin.settings.ttsVoiceEn || "en-GB-SoniaNeural").onChange(async (v) => {
+          this.plugin.settings.ttsVoiceEn = v;
+          await this.plugin.saveSettings();
+        })
+      );
+      new import_obsidian.Setting(containerEl).setName("\u8BED\u901F").setDesc("Edge TTS \u901F\u7387\uFF0C\u5982 +0%\u3001-10%\u3001+15%").addText(
+        (t) => t.setPlaceholder("+0%").setValue(this.plugin.settings.ttsRate || "+0%").onChange(async (v) => {
+          this.plugin.settings.ttsRate = v.trim() || "+0%";
+          await this.plugin.saveSettings();
+        })
+      );
+    }
     containerEl.createEl("h3", { text: "AI \u751F\u6210\uFF08\u5BFC\u5165\u65F6\u7528\uFF09" });
     containerEl.createEl("p", {
       cls: "setting-item-description",
