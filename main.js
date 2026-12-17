@@ -930,12 +930,8 @@ var WordModal = class extends import_obsidian.Modal {
     if (this.entry.note) contentEl.createEl("div", { cls: "elc-modal-note", text: this.entry.note });
     const row = contentEl.createEl("div", { cls: "elc-modal-row" });
     const sounds = row.createEl("div", { cls: "elc-sounds" });
-    const uk = sounds.createEl("button", { cls: "elc-sound", attr: { "aria-label": "\u64AD\u653E\u82F1\u97F3" } });
-    (0, import_obsidian.setIcon)(uk, "volume-2");
-    uk.createEl("span", { text: "\u82F1\u97F3" });
-    const us = sounds.createEl("button", { cls: "elc-sound", attr: { "aria-label": "\u64AD\u653E\u7F8E\u97F3" } });
-    (0, import_obsidian.setIcon)(us, "volume-2");
-    us.createEl("span", { text: "\u7F8E\u97F3" });
+    const uk = sounds.createEl("button", { cls: "elc-sound", text: "\u82F1\u97F3", attr: { "aria-label": "\u64AD\u653E\u82F1\u97F3" } });
+    const us = sounds.createEl("button", { cls: "elc-sound", text: "\u7F8E\u97F3", attr: { "aria-label": "\u64AD\u653E\u7F8E\u97F3" } });
     uk.onclick = () => this.plugin.speak(this.entry.word, 1);
     us.onclick = () => this.plugin.speak(this.entry.word, 2);
     const scriptBtn = row.createEl("button", { cls: "elc-btn", text: "\u6717\u8BFB\u7A3F" });

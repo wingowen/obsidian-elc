@@ -281,26 +281,30 @@
 .elc-modal-mean { font-size: 14px; margin-top: 8px; }
 .elc-modal-note { font-size: 12px; color: var(--text-muted); margin-top: 8px; line-height: 1.7; }
 .elc-modal-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
-.elc-sounds { display: flex; gap: 8px; align-items: center; margin-right: 4px; }
-.elc-sound {
+.elc-sounds {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: var(--background-secondary);
   border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--background-secondary);
+  margin-right: 4px;
+}
+.elc-sound {
+  border: 0;
+  background: transparent;
   box-shadow: none;
-  border-radius: 999px;
+  border-radius: 0;
   padding: 4px 11px;
   height: auto;
   font-size: 12px;
   line-height: 1.4;
-  color: var(--text-normal);
+  color: var(--text-muted);
   cursor: pointer;
 }
-.elc-sound svg { width: 14px; height: 14px; stroke-width: 2; }
+.elc-sound + .elc-sound { border-left: 1px solid var(--background-modifier-border); }
 .elc-sound:hover {
   color: var(--text-normal);
-  border-color: var(--interactive-accent);
   background: var(--background-modifier-hover);
 }
 
