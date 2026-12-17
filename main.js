@@ -138,6 +138,9 @@ function toMarkdown(material, { type = "reading", audioFile = "" } = {}) {
       ""
     );
   }
+  if (a.cards?.length) {
+    parts.push("<!-- elc:cards -->", "%%", "```json", JSON.stringify(a.cards), "```", "%%", "<!-- /elc:cards -->", "");
+  }
   if (a.exam?.groups?.length) {
     parts.push("<!-- elc:exam -->", "%%", "```json", JSON.stringify(a.exam), "```", "%%", "<!-- /elc:exam -->", "");
   }
@@ -176,7 +179,7 @@ function parseFrontmatter(text) {
   return { data, body: text.slice(m[0].length) };
 }
 var blockSrc = (name, flags = "") => new RegExp(`<!-- elc:${name} -->\\n([\\s\\S]*?)\\n<!-- /elc:${name} -->`, flags);
-var BLOCK_NAMES = ["sn", "vocab", "quiz", "exam", "audio", "align", "fav"];
+var BLOCK_NAMES = ["sn", "vocab", "quiz", "cards", "exam", "audio", "align", "fav"];
 function stripBlocks(src) {
   let out = src;
   for (const name of BLOCK_NAMES) out = out.replace(blockSrc(name, "g"), "");
@@ -248,6 +251,17 @@ function parseMarkdown(text) {
     quote: r.quote || void 0,
     analysis: r.analysis || void 0
   }));
+  const cardsSrc = blockSrc("cards").exec(body)?.[1] || "";
+  let cards = [];
+  if (cardsSrc) {
+    const raw = cardsSrc.replace(/^%%\s*/, "").replace(/%%\s*$/, "").replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+    try {
+      const obj = JSON.parse(raw);
+      if (Array.isArray(obj)) cards = obj.filter((c) => c && c.phrase);
+    } catch (e) {
+      cards = [];
+    }
+  }
   const examSrc = blockSrc("exam").exec(body)?.[1] || "";
   let exam = null;
   if (examSrc) {
@@ -288,6 +302,7 @@ function parseMarkdown(text) {
     sentenceTranslations,
     vocab,
     quiz,
+    cards,
     exam,
     alignment,
     audioFile,
@@ -863,6 +878,107 @@ var AddVocabModal = class extends import_obsidian.Modal {
       this.plugin.logError(e);
       new import_obsidian.Notice(`\u8BCD\u6761\u9762\u677F\u51FA\u9519\uFF1A${e.message || e}`);
     }
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var KnowledgeCardModal = class extends import_obsidian.Modal {
+  constructor(app, plugin, article, phrase, context, onSaved, existing = null) {
+    super(app);
+    this.plugin = plugin;
+    this.article = article;
+    this.phrase = phrase;
+    this.context = context || "";
+    this.onSaved = onSaved;
+    this.existing = existing;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("elc-import");
+    const edit = this.existing;
+    contentEl.createEl("div", { cls: "elc-modal-word", text: edit ? "\u7F16\u8F91\u77E5\u8BC6\u5361\u7247" : "\u6DFB\u52A0\u77E5\u8BC6\u5361\u7247" });
+    const state = {
+      phrase: edit ? edit.phrase || "" : this.phrase,
+      question: edit ? edit.question || "" : "",
+      answer: edit ? edit.answer || "" : "",
+      context: edit ? edit.context || this.context : this.context
+    };
+    if (state.context) contentEl.createEl("div", { cls: "elc-import-hint", text: `\u4E0A\u4E0B\u6587\uFF1A${state.context.slice(0, 120)}` });
+    new import_obsidian.Setting(contentEl).setName("\u8BCD\u7EC4 / \u7ED3\u6784").setDesc("\u8BA4\u8BC6\u4F46\u4E0D\u4F1A\u7528\u7684\u8868\u8FBE\uFF0C\u4F8B\u5982 limits to human sporting performance").addText((t) => t.setValue(state.phrase).onChange((v) => state.phrase = v.trim()));
+    let qInput = null;
+    new import_obsidian.Setting(contentEl).setName("\u6211\u7684\u7591\u95EE").setDesc("\u5199\u6E05\u5361\u5728\u54EA\u91CC\uFF1A\u4E3A\u4EC0\u4E48\u52A0 s\u3001\u4E3A\u4EC0\u4E48\u7528 to\u3001\u80FD\u4E0D\u80FD\u6362\u522B\u7684\u4ECB\u8BCD").addTextArea((t) => {
+      qInput = t.inputEl;
+      t.inputEl.rows = 2;
+      t.setValue(state.question).setPlaceholder("\u4F8B\u5982\uFF1A\u4E3A\u4EC0\u4E48 limit \u8981\u52A0 s\uFF1F\u4E3A\u4EC0\u4E48\u662F limits to\uFF0C\u4E0D\u662F limits of\uFF1F").onChange((v) => state.question = v.trim());
+    });
+    let aInput = null;
+    new import_obsidian.Setting(contentEl).setName("\u89E3\u91CA").addTextArea((t) => {
+      aInput = t.inputEl;
+      t.inputEl.rows = 12;
+      t.setValue(state.answer).setPlaceholder("\u70B9\u4E0B\u65B9\u300CAI \u751F\u6210\u89E3\u91CA\u300D\uFF0C\u6216\u81EA\u5DF1\u5199").onChange((v) => state.answer = v.trim());
+    });
+    const status = contentEl.createEl("div", { cls: "elc-import-status", text: "" });
+    const actions = contentEl.createEl("div", { cls: "elc-modal-row" });
+    const ai = actions.createEl("button", {
+      cls: "elc-btn" + (this.plugin.settings.aiKey ? "" : " is-hidden"),
+      text: state.answer ? "\u91CD\u65B0\u751F\u6210\u89E3\u91CA" : "AI \u751F\u6210\u89E3\u91CA"
+    });
+    ai.onclick = async () => {
+      if (!state.phrase) return new import_obsidian.Notice("\u5148\u586B\u8BCD\u7EC4");
+      dis(ai, true);
+      txt(ai, "\u751F\u6210\u4E2D\u2026");
+      txt(status, "\u6B63\u5728\u6309\u4F60\u7684\u7591\u95EE\u89E3\u91CA\u2026");
+      try {
+        const out = await this.plugin.aiExplainCard(state.phrase, state.question, state.context);
+        if (!out) throw new Error("\u6A21\u578B\u8FD4\u56DE\u7A7A\u5185\u5BB9");
+        state.answer = out;
+        if (aInput) aInput.value = out;
+        txt(status, "\u5DF2\u751F\u6210\uFF0C\u53EF\u76F4\u63A5\u4FEE\u6539\u540E\u4FDD\u5B58");
+      } catch (e) {
+        txt(status, `\u751F\u6210\u5931\u8D25\uFF1A${e.message || e}`);
+      } finally {
+        dis(ai, false);
+        txt(ai, "\u91CD\u65B0\u751F\u6210\u89E3\u91CA");
+      }
+    };
+    if (!this.plugin.settings.aiKey) {
+      status.setText("\u6CA1\u914D AI Key\uFF0C\u53EF\u624B\u5199\u89E3\u91CA\uFF1B\u914D\u597D\u540E\u540C\u4E00\u5F20\u5361\u7247\u53EF\u4EE5\u518D\u8BA9 AI \u8865\u5145\u3002");
+    }
+    if (edit) {
+      const del = actions.createEl("button", { cls: "elc-btn", text: "\u5220\u9664" });
+      del.onclick = async () => {
+        if (!window.confirm("\u5220\u9664\u8FD9\u5F20\u77E5\u8BC6\u5361\u7247\uFF1F")) return;
+        await this.plugin.deleteCard(this.article, edit.id);
+        new import_obsidian.Notice("\u5DF2\u5220\u9664\u5361\u7247");
+        this.close();
+        if (this.onSaved) await this.onSaved();
+      };
+    }
+    const cancel = actions.createEl("button", { cls: "elc-btn", text: "\u53D6\u6D88" });
+    cancel.onclick = () => this.close();
+    const save = actions.createEl("button", { cls: "elc-btn is-on", text: "\u4FDD\u5B58" });
+    save.onclick = async () => {
+      if (!state.phrase) return new import_obsidian.Notice("\u5148\u586B\u8BCD\u7EC4");
+      dis(save, true);
+      txt(save, "\u4FDD\u5B58\u4E2D\u2026");
+      try {
+        if (edit) {
+          await this.plugin.updateCard(this.article, { ...edit, ...state });
+          new import_obsidian.Notice("\u5361\u7247\u5DF2\u66F4\u65B0");
+        } else {
+          await this.plugin.appendCard(this.article, state);
+          new import_obsidian.Notice("\u5DF2\u52A0\u5165\u77E5\u8BC6\u5361\u7247");
+        }
+        this.close();
+        if (this.onSaved) await this.onSaved();
+      } catch (e) {
+        txt(status, `\u4FDD\u5B58\u5931\u8D25\uFF1A${e.message || e}`);
+        dis(save, false);
+        txt(save, "\u4FDD\u5B58");
+      }
+    };
+    setTimeout(() => (qInput || {}).focus?.(), 50);
   }
   onClose() {
     this.contentEl.empty();
@@ -1736,6 +1852,86 @@ ${row}
     this.library.loadedAt = 0;
     return true;
   }
+  cardBlock(list) {
+    return `<!-- elc:cards -->
+%%
+\`\`\`json
+${JSON.stringify(list)}
+\`\`\`
+%%
+<!-- /elc:cards -->`;
+  }
+  async readCards(article) {
+    const file = this.app.vault.getAbstractFileByPath(article.path);
+    if (!file) return [];
+    const text = await this.app.vault.read(file);
+    const m = /<!-- elc:cards -->\n([\s\S]*?)\n<!-- \/elc:cards -->/.exec(text);
+    if (!m) return [];
+    const raw = m[1].replace(/^%%\s*/, "").replace(/%%\s*$/, "").replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+    try {
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.filter((c) => c && c.phrase) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  async writeCards(article, list) {
+    const file = this.app.vault.getAbstractFileByPath(article.path);
+    if (!file) throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6\uFF1A${article.path}`);
+    const text = await this.app.vault.read(file);
+    const block = this.cardBlock(list);
+    const re = /<!-- elc:cards -->[\s\S]*?<!-- \/elc:cards -->/;
+    const next = re.test(text) ? text.replace(re, block) : `${text.trimEnd()}
+
+${block}
+`;
+    await this.app.vault.modify(file, next);
+    this.library.loadedAt = 0;
+  }
+  async appendCard(article, card) {
+    const list = await this.readCards(article);
+    const rec = { ...card, id: card.id || `c_${Date.now().toString(36)}`, created: card.created || (/* @__PURE__ */ new Date()).toISOString() };
+    list.push(rec);
+    await this.writeCards(article, list);
+    return rec;
+  }
+  async updateCard(article, card) {
+    const list = await this.readCards(article);
+    const i = list.findIndex((c) => c.id === card.id);
+    if (i < 0) return this.appendCard(article, card);
+    list[i] = { ...list[i], ...card, updated: (/* @__PURE__ */ new Date()).toISOString() };
+    await this.writeCards(article, list);
+    return list[i];
+  }
+  async deleteCard(article, id) {
+    const list = await this.readCards(article);
+    await this.writeCards(article, list.filter((c) => c.id !== id));
+  }
+  async aiExplainCard(phrase, question, context) {
+    const sys = [
+      "\u4F60\u662F\u82F1\u8BED\u7528\u6CD5\u6559\u7EC3\uFF0C\u9762\u5411\u96C5\u601D 6.5\u20137 \u5206\u7684\u5B66\u4E60\u8005\u3002\u5B66\u751F\u7ED9\u51FA\u4E00\u4E2A\u8BCD\u7EC4\u548C\u4E00\u4E2A\u5177\u4F53\u7591\u95EE\uFF0C\u7528\u4E2D\u6587\u89E3\u91CA\u3002",
+      "\u5FC5\u987B\u76F4\u63A5\u56DE\u7B54\u7591\u95EE\uFF0C\u4E0D\u8981\u6CDB\u6CDB\u4ECB\u7ECD\u8FD9\u4E2A\u8BCD\u3002\u8F93\u51FA Markdown\uFF0C\u56FA\u5B9A\u56DB\u6BB5\uFF1A",
+      "**\u7ED3\u8BBA**\uFF1A\u4E00\u53E5\u8BDD\u8BF4\u6E05\u7528\u6CD5\u5BF9\u4E0D\u5BF9\u3001\u5173\u952E\u89C4\u5219\u662F\u4EC0\u4E48\u3002",
+      "**\u62C6\u89E3**\uFF1A\u9010\u8BCD\u8BF4\u660E\u8BCD\u6027\u3001\u53EF\u6570\u6027\u3001\u4ECB\u8BCD\u4E49\u9879\u6216\u56FA\u5B9A\u642D\u914D\uFF1B\u6D89\u53CA\u5355\u590D\u6570\u3001\u51A0\u8BCD\u3001\u4ECB\u8BCD\u65F6\u5FC5\u987B\u70B9\u660E\u3002",
+      "**\u4E3A\u4EC0\u4E48**\uFF1A\u7ED9\u51FA\u8BED\u6CD5\u6216\u8BED\u4E49\u7406\u636E\uFF0C\u800C\u4E0D\u662F\u53EA\u62A5\u7B54\u6848\u3002",
+      "**\u4F8B\u53E5**\uFF1A2 \u6761\u96C5\u601D\u573A\u666F\u4F8B\u53E5\uFF08\u82F1\u6587 + \u4E2D\u6587\uFF09\uFF0C\u5176\u4E2D\u81F3\u5C11 1 \u6761\u8D34\u8FD1\u5B66\u672F\u5199\u4F5C\u3002",
+      "**\u6613\u9519**\uFF1A1\u20132 \u6761\u5BF9\u6BD4\uFF08\u9519\u8BEF\u5199\u6CD5 \u2192 \u6B63\u786E\u5199\u6CD5\uFF0C\u6216 limits to / limits on \u8FD9\u7C7B\u8FD1\u4E49\u642D\u914D\u5DEE\u522B\uFF09\u3002",
+      "\u603B\u957F 250\u2013400 \u5B57\uFF0C\u4E0D\u8981\u5BA2\u5957\u8BDD\u3002"
+    ].join("\n");
+    const user = [
+      `\u8BCD\u7EC4\uFF1A${phrase}`,
+      question ? `\u6211\u7684\u7591\u95EE\uFF1A${question}` : "\u6211\u7684\u7591\u95EE\uFF1A\u8FD9\u4E2A\u8BCD\u7EC4\u8BE5\u600E\u4E48\u7528\uFF1F\u4E3A\u4EC0\u4E48\u662F\u8FD9\u4E2A\u5F62\u5F0F\uFF1F",
+      context ? `\u539F\u6587\u4E0A\u4E0B\u6587\uFF1A${context.slice(0, 500)}` : ""
+    ].filter(Boolean).join("\n\n");
+    const out = await this.aiChat(
+      [
+        { role: "system", content: sys },
+        { role: "user", content: user }
+      ],
+      0.3
+    );
+    return String(out || "").trim();
+  }
   async aiFillWord(word, context, title) {
     const sys = [
       "\u4F60\u662F\u96C5\u601D\u8BCD\u6C47\u52A9\u624B\u3002\u4E25\u683C\u8F93\u51FA JSON\uFF0C\u4E0D\u8981\u89E3\u91CA\u6216\u4EE3\u7801\u5757\u3002",
@@ -1979,9 +2175,8 @@ ${row}
     if (!rect.width && !rect.height) return this.hideNativeTip();
     const block = node.closest("p, li, div") || host;
     this.nativePayload = { text, context: (block.textContent || "").trim(), path: file.path, title: file.basename };
-    tip.textContent = "+ \u8BCD\u6761";
-    tip.style.display = "block";
-    tip.style.left = `${Math.min(window.innerWidth - 120, Math.max(8, rect.left + rect.width / 2 - 40))}px`;
+    tip.style.display = "flex";
+    tip.style.left = `${Math.min(window.innerWidth - 210, Math.max(8, rect.left + rect.width / 2 - 95))}px`;
     tip.style.top = `${Math.max(8, rect.top - 40)}px`;
   }
   addVocabFromNative() {
@@ -2538,12 +2733,21 @@ var ElcView = class extends import_obsidian.ItemView {
     this._audioHandlers = [];
   }
   mountSelectionTip() {
-    const tip = document.createElement("button");
-    tip.className = "elc-sel-tip";
-    tip.textContent = "+ \u8BCD\u6761";
+    const tip = document.createElement("div");
+    tip.className = "elc-sel-tips";
     tip.style.display = "none";
-    tip.addEventListener("mousedown", (e) => e.preventDefault());
-    tip.onclick = () => this.addVocabFromSelection();
+    const bV = document.createElement("button");
+    bV.className = "elc-sel-tip";
+    bV.textContent = "+ \u8BCD\u6761";
+    bV.addEventListener("mousedown", (e) => e.preventDefault());
+    bV.onclick = () => this.addVocabFromSelection();
+    const bC = document.createElement("button");
+    bC.className = "elc-sel-tip";
+    bC.textContent = "+ \u77E5\u8BC6\u5361\u7247";
+    bC.addEventListener("mousedown", (e) => e.preventDefault());
+    bC.onclick = () => this.addCardFromSelection();
+    tip.appendChild(bV);
+    tip.appendChild(bC);
     document.body.appendChild(tip);
     this.selTip = tip;
     this.registerDomEvent(document, "mouseup", () => setTimeout(() => this.updateSelectionTip(), 30));
@@ -2604,6 +2808,14 @@ var ElcView = class extends import_obsidian.ItemView {
     if (!payload || !this.current) return;
     this.hideSelectionTip();
     this.openAddVocab(payload.text, payload.context);
+  }
+  addCardFromSelection() {
+    const payload = this.selPayload;
+    if (!payload || !this.current) return;
+    this.hideSelectionTip();
+    new KnowledgeCardModal(this.app, this.plugin, this.current, payload.text, payload.context, async () => {
+      await this.refreshCurrent();
+    }).open();
   }
   sayText(text, lang = "zh-CN") {
     return new Promise((resolve) => {
@@ -2775,6 +2987,7 @@ var ElcView = class extends import_obsidian.ItemView {
       ["home", "\u9996\u9875"],
       ["reading", "\u9605\u8BFB"],
       ["listening", "\u542C\u529B"],
+      ["cards", "\u5361\u7247"],
       ["review", "\u590D\u4E60"]
     ]) {
       const t = tabs.createEl("button", { cls: "elc-tab", text: label });
@@ -2783,6 +2996,7 @@ var ElcView = class extends import_obsidian.ItemView {
     }
     if (this.mode === "home") await this.renderHome(body);
     else if (this.mode === "review") await this.renderReview(body);
+    else if (this.mode === "cards") await this.renderCards(body);
     else await this.renderList(body, this.mode);
   }
   go(mode) {
@@ -3124,6 +3338,21 @@ var ElcView = class extends import_obsidian.ItemView {
       chip.onclick = () => new WordModal(this.app, this.plugin, v, it.title, it, () => this.refreshCurrent()).open();
     }
     if (!it.vocab.length) vocabSec.createEl("div", { cls: "elc-empty", text: "\u8FD9\u7BC7\u6CA1\u6709\u8BCD\u6761" });
+    if (it.cards?.length) {
+      const cardSec = body.createEl("div", { cls: "elc-kc-article" });
+      cardSec.createEl("div", { cls: "elc-sec-title", text: `\u672C\u7BC7\u77E5\u8BC6\u5361\u7247 \xB7 ${it.cards.length}` });
+      cardSec.createEl("div", { cls: "elc-sec-hint", text: "\u8BA4\u8BC6\u4F46\u4E0D\u4F1A\u7528\u7684\u8868\u8FBE\uFF1B\u70B9\u5F00\u53EF\u6539\u7591\u95EE\u3001\u91CD\u65B0\u751F\u6210\u89E3\u91CA" });
+      const list = cardSec.createEl("div", { cls: "elc-kc-list" });
+      for (const c of it.cards) {
+        const row = list.createEl("div", { cls: "elc-kc-card" });
+        const top = row.createEl("div", { cls: "elc-kc-top" });
+        top.createEl("b", { cls: "elc-kc-phrase", text: c.phrase });
+        if (c.question) row.createEl("div", { cls: "elc-kc-q", text: c.question });
+        row.onclick = () => new KnowledgeCardModal(this.app, this.plugin, it, c.phrase, c.context || "", async () => {
+          await this.refreshCurrent();
+        }, c).open();
+      }
+    }
     await this.renderLearnBlock(body, it);
   }
   async renderLearnBlock(body, it) {
@@ -3166,6 +3395,53 @@ var ElcView = class extends import_obsidian.ItemView {
   }
   scrollToVocab() {
     this.root.querySelector("#elc-vocab")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  async renderCards(body) {
+    const lib = await this.plugin.loadLibrary();
+    const rows = [];
+    for (const it of [...lib.reading, ...lib.listening]) {
+      for (const c of it.cards || []) rows.push({ it, c });
+    }
+    rows.sort((a, b) => String(b.c.created || "").localeCompare(String(a.c.created || "")));
+    const head = body.createEl("div", { cls: "elc-kc-head" });
+    head.createEl("div", { cls: "elc-sec-title", text: `\u77E5\u8BC6\u5361\u7247 \xB7 ${rows.length}` });
+    const search = head.createEl("input", { cls: "elc-kc-search" });
+    search.type = "search";
+    search.placeholder = "\u641C\u8BCD\u7EC4\u3001\u7591\u95EE\u6216\u89E3\u91CA";
+    const list = body.createEl("div", { cls: "elc-kc-list" });
+    const draw = (kw) => {
+      list.empty();
+      const q = String(kw || "").trim().toLowerCase();
+      const hit = q ? rows.filter(
+        (r) => `${r.c.phrase} ${r.c.question || ""} ${r.c.answer || ""}`.toLowerCase().includes(q)
+      ) : rows;
+      if (!hit.length) {
+        list.createEl("div", {
+          cls: "elc-empty",
+          text: rows.length ? "\u6CA1\u6709\u5339\u914D\u7684\u5361\u7247" : "\u8FD8\u6CA1\u6709\u77E5\u8BC6\u5361\u7247\uFF1A\u5728\u539F\u6587\u91CC\u9009\u4E2D\u8BCD\u7EC4\uFF0C\u70B9\u300C+ \u77E5\u8BC6\u5361\u7247\u300D"
+        });
+        return;
+      }
+      for (const r of hit) {
+        const card = list.createEl("div", { cls: "elc-kc-card" });
+        const top = card.createEl("div", { cls: "elc-kc-top" });
+        top.createEl("b", { cls: "elc-kc-phrase", text: r.c.phrase });
+        top.createEl("span", {
+          cls: "elc-kc-src",
+          text: `${r.it.seq ? r.it.seq + " \xB7 " : ""}${r.it.title}`
+        });
+        if (r.c.question) card.createEl("div", { cls: "elc-kc-q", text: r.c.question });
+        if (r.c.answer) {
+          const preview = String(r.c.answer).replace(/[*#>`]/g, "").replace(/\s+/g, " ").trim();
+          card.createEl("div", { cls: "elc-kc-a", text: preview.slice(0, 160) + (preview.length > 160 ? "\u2026" : "") });
+        }
+        card.onclick = () => new KnowledgeCardModal(this.app, this.plugin, r.it, r.c.phrase, r.c.context || "", async () => {
+          this.render();
+        }, r.c).open();
+      }
+    };
+    search.oninput = () => draw(search.value);
+    draw("");
   }
   async renderReview(body) {
     const q = await this.plugin.reviewQueue();
