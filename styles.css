@@ -840,7 +840,7 @@
 .elc-float-stack {
   position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-  max-height: calc(100vh - 40px); overflow-y: auto; overflow-x: hidden;
+  max-height: calc(100vh - 40px); overflow: visible;
 }
 .elc-float {
   width: 340px; max-width: calc(100vw - 24px);
@@ -852,6 +852,9 @@
   display: flex; flex-direction: column;
 }
 .elc-float.is-collapsed { width: auto; border-radius: 999px; }
+.elc-float-stack > .elc-float { flex: 0 0 auto; }
+.elc-float:not(.is-collapsed) { display: flex; flex-direction: column; max-height: calc(100vh - 190px); }
+.elc-float:not(.is-collapsed) .elc-notes-body { min-height: 0; overflow-y: auto; }
 .elc-notes-head {
   display: flex; align-items: center; gap: 10px;
   padding: 6px 8px 6px 12px;
@@ -872,17 +875,21 @@
 .elc-notes-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; }
 .elc-float.is-collapsed .elc-notes-body { display: none; }
 /* 词条浮层 */
-.elc-vocab-add { width: 100%; font-size: 12px; padding: 5px 8px; }
+.elc-vocab-add, .elc-cards-add { width: 100%; font-size: 12px; padding: 5px 8px; }
+.elc-cardsfloat .elc-kc-float-list { display: flex; flex-direction: column; gap: 6px; max-height: 28vh; overflow-y: auto; }
+.elc-cardsfloat .elc-kc-card { padding: 7px 9px; }
+.elc-cardsfloat .elc-kc-phrase { font-size: 12.5px; }
+.elc-cardsfloat .elc-kc-q { font-size: 11.5px; }
 .elc-vocabfloat .elc-chips {
   grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 6px; max-height: 44vh; overflow-y: auto; padding-right: 2px;
+  gap: 6px; max-height: 34vh; overflow-y: auto; padding-right: 2px;
 }
 .elc-vocabfloat .elc-chip { padding: 6px 8px; }
 .elc-vocabfloat .elc-chip b { font-size: 12.5px; }
 .elc-vocabfloat .elc-chip span { font-size: 11.5px; }
 .elc-vocabfloat .elc-empty { font-size: 12px; }
 
-.elc-notes-hint { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+.elc-notes-hint { font-size: 11px; color: var(--text-muted); line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .elc-notes-input { width: 100%; min-height: 200px; max-height: 46vh; resize: vertical; border-radius: 8px; font-size: 13px; line-height: 1.7;
   background: var(--background-primary); border: 1px solid var(--background-modifier-border); box-shadow: none; }
 
