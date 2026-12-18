@@ -749,7 +749,8 @@ var DEFAULT_SETTINGS = {
   ttsVoiceEn: "en-GB-SoniaNeural",
   ttsRate: "+0%",
   notesCollapsed: false,
-  qaCollapsed: true
+  qaCollapsed: true,
+  vocabCollapsed: true
 };
 var REVIEW_INTERVALS = [1, 3, 7, 15, 30, 60];
 var DAY = 864e5;
@@ -3999,10 +4000,6 @@ var ElcView = class extends import_obsidian.ItemView {
         quizBtn.disabled = false;
       }
     };
-    const addBtn = tools.createEl("button", { cls: "elc-btn", text: "\uFF0B \u8BCD\u6761" });
-    addBtn.onclick = () => this.openAddVocab("", "");
-    const vocabBtn = tools.createEl("button", { cls: "elc-btn", text: `\u8BCD\u6761 ${it.vocab.length}` });
-    vocabBtn.onclick = () => this.scrollToVocab();
     if (this.kind === "listening" && it.audioFile && hasNode()) {
       const hasAlign = Object.values(it.alignment || {}).some((arr) => arr.some((l) => l.start !== null));
       const alignBtn = tools.createEl("button", { cls: "elc-btn", text: hasAlign ? "\u91CD\u65B0\u5BF9\u9F50" : "\u81EA\u52A8\u5BF9\u9F50" });
@@ -4069,20 +4066,6 @@ var ElcView = class extends import_obsidian.ItemView {
         };
       }
     }
-    const vocabSec = body.createEl("div", { cls: "elc-vocab" });
-    vocabSec.id = "elc-vocab";
-    vocabSec.createEl("div", { cls: "elc-sec-title", text: `\u672C\u7BC7\u8BCD\u6761 \xB7 ${it.vocab.length}` });
-    vocabSec.createEl("div", { cls: "elc-sec-hint", text: "\u70B9\u4EFB\u4E00\u8BCD\u6761\u770B\u97F3\u6807\u3001\u91CA\u4E49\u3001\u4F8B\u53E5\u4E0E\u53D1\u97F3" });
-    const grid = vocabSec.createEl("div", { cls: "elc-chips" });
-    for (const v of it.vocab) {
-      const chip = grid.createEl("button", { cls: "elc-chip" });
-      const head = chip.createEl("div", { cls: "elc-chip-head" });
-      head.createEl("b", { text: v.word });
-      if (v.phonetic) head.createEl("i", { cls: "elc-chip-ipa", text: v.phonetic });
-      chip.createEl("span", { text: shortGloss(v.meaning) });
-      chip.onclick = () => new WordModal(this.app, this.plugin, v, it.title, it, () => this.refreshCurrent()).open();
-    }
-    if (!it.vocab.length) vocabSec.createEl("div", { cls: "elc-empty", text: "\u8FD9\u7BC7\u6CA1\u6709\u8BCD\u6761" });
     if (it.cards?.length) {
       const cardSec = body.createEl("div", { cls: "elc-kc-article" });
       cardSec.createEl("div", { cls: "elc-sec-title", text: `\u672C\u7BC7\u77E5\u8BC6\u5361\u7247 \xB7 ${it.cards.length}` });
@@ -4110,8 +4093,53 @@ var ElcView = class extends import_obsidian.ItemView {
   renderFloats(host, it) {
     document.querySelectorAll(".elc-float-stack").forEach((el) => el.remove());
     const stack = document.body.createEl("div", { cls: "elc-float-stack" });
+    this.renderVocabFloat(stack, it);
     this.renderQaFloat(stack, it);
     this.renderNotesFloat(stack, it);
+  }
+  renderVocabFloat(stack, it) {
+    const s = this.plugin.settings;
+    const panel = stack.createEl("div", { cls: "elc-float elc-vocabfloat" });
+    if (s.vocabCollapsed !== false) panel.addClass("is-collapsed");
+    const head = panel.createEl("div", { cls: "elc-notes-head" });
+    const label = head.createEl("div", { cls: "elc-notes-label" });
+    label.createEl("b", { text: "\u672C\u7BC7\u8BCD\u6761" });
+    label.createEl("span", { cls: "elc-notes-state", text: String(it.vocab.length) });
+    const fold = head.createEl("button", { cls: "elc-notes-fold", text: panel.hasClass("is-collapsed") ? "\u25B4" : "\u25BE" });
+    fold.title = "\u6298\u53E0 / \u5C55\u5F00";
+    const box = panel.createEl("div", { cls: "elc-notes-body" });
+    const add = box.createEl("button", { cls: "elc-btn elc-vocab-add", text: "\uFF0B \u6DFB\u52A0\u8BCD\u6761" });
+    add.onclick = (e) => {
+      e.stopPropagation();
+      this.openAddVocab("", "");
+    };
+    const grid = box.createEl("div", { cls: "elc-chips" });
+    for (const v of it.vocab) {
+      const chip = grid.createEl("button", { cls: "elc-chip" });
+      const chipHead = chip.createEl("div", { cls: "elc-chip-head" });
+      chipHead.createEl("b", { text: v.word });
+      if (v.phonetic) chipHead.createEl("i", { cls: "elc-chip-ipa", text: v.phonetic });
+      chip.createEl("span", { text: shortGloss(v.meaning) });
+      chip.onclick = (e) => {
+        e.stopPropagation();
+        new WordModal(this.app, this.plugin, v, it.title, it, () => this.refreshCurrent()).open();
+      };
+    }
+    if (!it.vocab.length) box.createEl("div", { cls: "elc-empty", text: "\u8FD9\u7BC7\u8FD8\u6CA1\u6709\u8BCD\u6761" });
+    const setFold = async (collapsed) => {
+      panel.toggleClass("is-collapsed", collapsed);
+      txt(fold, collapsed ? "\u25B4" : "\u25BE");
+      this.plugin.settings.vocabCollapsed = collapsed;
+      await this.plugin.saveSettings();
+    };
+    fold.onclick = (e) => {
+      e.stopPropagation();
+      setFold(!panel.hasClass("is-collapsed"));
+    };
+    head.onclick = (e) => {
+      if (e.target.closest?.("button")) return;
+      setFold(!panel.hasClass("is-collapsed"));
+    };
   }
   renderQaFloat(stack, it) {
     const s = this.plugin.settings;
@@ -4143,7 +4171,7 @@ var ElcView = class extends import_obsidian.ItemView {
     };
     head.onclick = (e) => {
       if (e.target.closest?.("button")) return;
-      if (panel.hasClass("is-collapsed")) setFold(false);
+      setFold(!panel.hasClass("is-collapsed"));
     };
     const renderChip = () => {
       const v = this._qaSel || "";
@@ -4250,7 +4278,7 @@ var ElcView = class extends import_obsidian.ItemView {
     };
     head.onclick = (e) => {
       if (e.target.closest?.("button")) return;
-      if (panel.hasClass("is-collapsed")) setFold(false);
+      setFold(!panel.hasClass("is-collapsed"));
     };
     let timer = null;
     let saving = false;
@@ -4321,9 +4349,6 @@ var ElcView = class extends import_obsidian.ItemView {
       this.keepScroll();
       this.render();
     };
-  }
-  scrollToVocab() {
-    this.root.querySelector("#elc-vocab")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   async renderCards(body) {
     const lib = await this.plugin.loadLibrary();
